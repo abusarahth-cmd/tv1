@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.1';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -42,7 +42,7 @@ const DEFAULT_PROGRAMS = [
   { id: 'aldragat', name: 'إدارة الدرجات للمعلمين والمعلمات', codeName: 'aldragat', salt: 'ALTHAWWAB_ALDRAGAT_2026_PRO', prefix: 'SCH-', repo: 'drjatonlin', algo: 'sha256', category: 'مدرسي' },
   { id: 'lijan', name: 'لجان الاختبارات', codeName: 'lijan', salt: 'ALTHAWWAB_LIJAN_2026_PRO', prefix: 'SCH-', repo: 'lijanonlin', algo: 'sha256', category: 'مدرسي' },
   { id: 'dwratonlin', name: 'البرامج التدريبية', codeName: 'dwratonlin', salt: 'ALTHAWWAB_DWRAT_2026_PRO', prefix: 'SCH-', repo: 'dwratonlin', algo: 'sha256', category: 'تدريبي' },
-  { id: 'wakeelkas', name: 'الوكيل بلس', codeName: 'wakeelkas', salt: 'ALTHAWWAB_WAKEEL11_2026_PRO', prefix: 'SCH-', repo: 'wakeelkas', algo: 'sha256', category: 'مدرسي' },
+  { id: 'wakeelkas', name: 'الوكيل برو', codeName: 'wakeelkas', salt: 'ALTHAWWAB_WAKEEL11_2026_PRO', prefix: 'SCH-', repo: 'wakeelkas', algo: 'sha256', category: 'مدرسي' },
   { id: 'atharonlin', name: 'قياس الأثر — التوجيه الطلابي', codeName: 'atharonlin', salt: 'ALTHAWWAB_GUIDANCE_2026_PRO_KEY', prefix: 'SR-', repo: 'atharonlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'taqreronlin', name: 'منشئ التقارير الرسمية الذكي', codeName: 'taqreronlin', salt: 'ALTHAWWAB_ADMIN_2026_PRO_KEY', prefix: 'SR-', repo: 'taqareronlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'halaqat', name: 'كتاتيب — إدارة حلقات التحفيظ', codeName: 'halaqat', salt: 'ALTHAWWAB_KATATEEB_2026_PRO', prefix: 'KTB-', repo: 'halaqat', algo: 'sha256', category: 'حلقات' }

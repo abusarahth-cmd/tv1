@@ -3,7 +3,7 @@
    استراتيجية Network-First للتحديث التلقائي الفوري + العمل أوفلاين
    ========================================================== */
 
-const CACHE_NAME = 'shamel-activation-v1.0.0';
+const CACHE_NAME = 'shamel-activation-v1.0.1';
 const CORE_ASSETS = [
   './',
   './index.html',

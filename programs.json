@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-23T22:45:00+03:00",
+  "updatedAt": "2026-12-24T00:16:00+03:00",
   "programs": [
     {
       "id": "amlakblus",
@@ -165,7 +165,7 @@
     },
     {
       "id": "wakeelkas",
-      "name": "الوكيل بلس",
+      "name": "الوكيل برو",
       "codeName": "wakeelkas",
       "salt": "ALTHAWWAB_WAKEEL11_2026_PRO",
       "prefix": "SCH-",

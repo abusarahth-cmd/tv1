@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="تطبيق التفعيل الشامل — تفعيل وتمديد منظومة البرامج أونلاين وأوفلاين على الجوال والكمبيوتر مع التحديث التلقائي">
+
+  <!-- PWA & iOS Safari Support -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="التفعيل الشامل">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/svg+xml" href="./icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+
+  <title>التفعيل الشامل — منظومة البرامج (الإصدار 1)</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+
+  <!-- ================= شاشة قفل المطور ================= -->
+  <div class="lock-overlay" id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-brand">
+        <img src="./icons/icon-192.png" alt="التفعيل الشامل" class="lock-logo">
+        <div class="version-chip">الإصدار 1.0</div>
+        <h1>التفعيل الشامل</h1>
+        <p>أدخل رمز المطور للدخول إلى لوحة التفعيل</p>
+      </div>
+
+      <div class="pin-dots" id="pinDots" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+
+      <div class="pin-input-row">
+        <input
+          type="password"
+          id="pinInput"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="8"
+          placeholder="••••"
+          aria-label="رمز الدخول"
+        />
+        <button type="button" class="btn btn-primary" id="btnUnlock">دخول</button>
+      </div>
+
+      <div class="pin-keypad" aria-label="لوحة الأرقام">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn key-muted" data-key="clear">مسح</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn key-muted" data-key="back">⌫</button>
+      </div>
+
+      <div class="inline-alert err hidden" id="pinError"></div>
+    </div>
+  </div>
+
+  <!-- ================= هيكل التطبيق الرئيسي ================= -->
+  <div class="app-shell hidden" id="mainApp">
+
+    <!-- الشريط الجانبي (للكمبيوتر والأجهزة اللوحية) -->
+    <aside class="sidebar" aria-label="القائمة الرئيسية">
+      <div class="sidebar-brand">
+        <img src="./icons/icon-192.png" alt="شعار التطبيق" class="brand-icon">
+        <div class="brand-meta">
+          <div class="brand-title">التفعيل الشامل</div>
+          <div class="brand-sub">
+            <span id="sidebarVersion">الإصدار 1.0</span>
+            <span class="dot-sep">•</span>
+            <span id="sidebarProgramsCount">20 برنامجاً</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="activate">
+          <span class="nav-ico">⚡</span>
+          <span>التفعيل والتمديد</span>
+        </button>
+        <button type="button" class="nav-item" data-view="history">
+          <span class="nav-ico">📋</span>
+          <span>سجل التفعيلات</span>
+          <span class="nav-badge hidden" id="historyCountBadge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="programs">
+          <span class="nav-ico">📦</span>
+          <span>إدارة البرامج</span>
+        </button>
+        <button type="button" class="nav-item" data-view="settings">
+          <span class="nav-ico">⚙️</span>
+          <span>الإعدادات والتحديث</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-card" id="sidebarGhStatus">
+          <span class="status-dot"></span>
+          <span class="status-text">GitHub: غير مربوط</span>
+        </div>
+
+        <button type="button" class="btn btn-soft btn-block hidden" id="btnInstallSidebar">
+          📲 تثبيت التطبيق
+        </button>
+        <button type="button" class="btn btn-ghost btn-block" id="btnCheckUpdateSidebar">
+          🔄 تحقق من التحديثات
+        </button>
+        <div class="sidebar-footer-row">
+          <button type="button" class="btn btn-ghost btn-sm" id="btnThemeSidebar" title="تبديل المظهر">🌓 المظهر</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" id="btnLockSidebar">🔒 قفل</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- منطقة المحتوى -->
+    <div class="app-main">
+      <!-- الشريط العلوي (للجوال + شريط الحالة السريع) -->
+      <header class="topbar">
+        <div class="topbar-right">
+          <img src="./icons/icon-192.png" alt="" class="topbar-logo">
+          <div>
+            <div class="topbar-title">التفعيل الشامل <span class="ver-pill" id="topVersionBadge">v1.0</span></div>
+            <div class="topbar-status" id="topGhStatus">☁️ جاري التحقق...</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn hidden" id="btnInstallTop" title="تثبيت التطبيق">📲</button>
+          <button type="button" class="icon-btn" id="btnSyncTop" title="تحديث البرامج والتحقق من الإصدار">🔄</button>
+          <button type="button" class="icon-btn" id="btnThemeTop" title="تبديل المظهر">🌓</button>
+          <button type="button" class="icon-btn danger" id="btnLockTop" title="قفل التطبيق">🔒</button>
+        </div>
+      </header>
+
+      <!-- شريط التحديث التلقائي -->
+      <div class="update-banner hidden" id="updateBanner">
+        <div class="update-banner-text" id="updateBannerText">✨ يتوفر تحديث جديد للتطبيق وقائمة البرامج</div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnApplyUpdate">تحديث الآن</button>
+      </div>
+
+      <!-- تلميح التثبيت للآيفون (Safari) -->
+      <div class="ios-banner hidden" id="iosInstallBanner">
+        <div class="ios-banner-body">
+          <strong>📲 ثبّت التطبيق على الآيفون:</strong>
+          اضغط زر المشاركة <span class="ios-share-icon">⬆️</span> أسفل الشاشة ثم اختر <strong>«إضافة إلى الشاشة الرئيسية»</strong> ليعمل كتطبيق مستقل.
+        </div>
+        <button type="button" class="icon-btn sm" id="btnDismissIos" aria-label="إغلاق">✕</button>
+      </div>
+
+      <!-- المحتوى القابل للتمرير -->
+      <main class="content-wrap">
+
+        <!-- ==================== 1. صفحة التفعيل والتمديد ==================== -->
+        <section class="view-section active" id="view-activate">
+          <div class="workspace-grid">
+
+            <!-- العمود الأول: اختيار البرنامج والإدخال والتنفيذ -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>⚡ إصدار تفعيل أو تمديد</h2>
+                  <p>اختر البرنامج والصق رمز جهاز العميل ثم اختر طريقة التفعيل</p>
+                </div>
+                <span class="net-pill" id="networkBadge">متصل</span>
+              </div>
+
+              <!-- 1. اختيار البرنامج المرن -->
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label for="programSearch">1. البرنامج المطلوب</label>
+                  <button type="button" class="text-btn" id="btnToggleProgramGrid">عرض القائمة الكاملة</button>
+                </div>
+
+                <!-- البطاقة المختارة حالياً -->
+                <div class="selected-program-card" id="selectedProgramCard">
+                  <div class="sp-main">
+                    <span class="prefix-badge" id="selectedProgramPrefix">AML-</span>
+                    <div class="sp-info">
+                      <div class="sp-name" id="selectedProgramName">أملاك بلس — إدارة الأملاك العقارية</div>
+                      <div class="sp-meta" id="selectedProgramMeta">amlakblus • المستودع: amlakblus</div>
+                    </div>
+                  </div>
+                  <div class="sp-actions">
+                    <button type="button" class="icon-btn sm" id="btnFavSelected" title="تثبيت في المفضلة">☆</button>
+                    <button type="button" class="icon-btn sm" id="btnOpenPicker" title="تغيير البرنامج">▾</button>
+                  </div>
+                </div>
+
+                <!-- شرائح الوصول السريع (المفضلة / الأخيرة) -->
+                <div class="quick-chips" id="quickProgramChips"></div>
+
+                <!-- منتقي البرامج الذكي القابل للبحث -->
+                <div class="program-picker hidden" id="programPicker">
+                  <div class="search-box">
+                    <span class="search-ico">🔍</span>
+                    <input
+                      type="search"
+                      id="programSearch"
+                      placeholder="ابحث بالاسم أو الكود أو البادئة (مثل: الوكيل، AML، SR)..."
+                      autocomplete="off"
+                    />
+                  </div>
+                  <div class="filter-pills" id="categoryFilterPills"></div>
+                  <div class="program-list" id="programPickerList"></div>
+                </div>
+              </div>
+
+              <!-- 2. رمز جهاز العميل -->
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label for="deviceId">2. رمز جهاز العميل (Device ID)</label>
+                  <span class="hint-text" id="devicePrefixHint">يبدأ بـ AML-</span>
+                </div>
+
+                <div class="device-input-bar">
+                  <input
+                    type="text"
+                    id="deviceId"
+                    name="serial_id"
+                    placeholder="AML-XXXX-XXXX"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="characters"
+                    spellcheck="false"
+                  />
+                  <button type="button" class="btn-input-action paste" id="btnSmartPaste" title="لصق ذكي من الحافظة">
+                    📋 لصق
+                  </button>
+                  <button type="button" class="btn-input-action clear hidden" id="btnClearDevice" title="مسح">✕</button>
+                </div>
+
+                <div class="inline-alert info hidden" id="autoDetectAlert"></div>
+                <div class="inline-alert warn hidden" id="prefixWarning"></div>
+              </div>
+
+              <!-- بيانات العميل الاختيارية (مرنة ومطوية أو سريعة) -->
+              <details class="optional-details" id="clientDetailsBox">
+                <summary>👤 بيانات العميل (اختياري — للاسم والواتساب المباشر)</summary>
+                <div class="details-grid">
+                  <div>
+                    <label for="clientNote" class="sub-label">اسم العميل أو المدرسة</label>
+                    <input type="text" id="clientNote" placeholder="مثال: متوسطة الملك خالد" autocomplete="off" />
+                  </div>
+                  <div>
+                    <label for="clientPhone" class="sub-label">رقم واتساب العميل</label>
+                    <input type="tel" id="clientPhone" dir="ltr" placeholder="05XXXXXXXX أو 9665..." autocomplete="off" />
+                  </div>
+                </div>
+              </details>
+
+              <!-- 3. اختيار نوع التفعيل (أونلاين / أوفلاين) -->
+              <div class="field-group">
+                <label>3. طريقة التنفيذ</label>
+                <div class="mode-segmented" role="tablist">
+                  <button type="button" class="seg-btn active-online" id="tabOnline" role="tab" aria-selected="true">
+                    <span>☁️</span>
+                    <span>تفعيل مباشر (أونلاين)</span>
+                  </button>
+                  <button type="button" class="seg-btn" id="tabOffline" role="tab" aria-selected="false">
+                    <span>🔑</span>
+                    <span>توليد كود (أوفلاين)</span>
+                  </button>
+                </div>
+
+                <!-- أزرار الأونلاين -->
+                <div id="onlinePanel" class="action-panel">
+                  <div class="action-grid">
+                    <button type="button" class="btn btn-online btn-lg" id="btnOnlineActivate">
+                      <span class="btn-title">☁️ تفعيل دائم أونلاين</span>
+                      <span class="btn-sub">حفظ مباشر في GitHub + كود احتياطي</span>
+                    </button>
+                    <button type="button" class="btn btn-amber btn-lg" id="btnOnlineExtend">
+                      <span class="btn-title">⏳ تمديد 5 أيام أونلاين</span>
+                      <span class="btn-sub">تمديد فوري + كود تمديد احتياطي</span>
+                    </button>
+                  </div>
+                  <button type="button" class="btn btn-soft btn-block mt-8" id="btnCheckDeviceStatus">
+                    🔍 فحص حالة هذا الجهاز على السيرفر
+                  </button>
+                  <div class="inline-alert hidden" id="onlineStatusAlert"></div>
+                </div>
+
+                <!-- أزرار الأوفلاين -->
+                <div id="offlinePanel" class="action-panel hidden">
+                  <div class="action-grid">
+                    <button type="button" class="btn btn-emerald btn-lg" id="btnOfflinePerm">
+                      <span class="btn-title">🔐 كود تفعيل دائم</span>
+                      <span class="btn-sub">يعمل بدون إنترنت فوراً</span>
+                    </button>
+                    <button type="button" class="btn btn-amber btn-lg" id="btnOfflineExt">
+                      <span class="btn-title">⏳ كود تمديد 5 أيام</span>
+                      <span class="btn-sub">تمديد الفترة التجريبية</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- العمود الثاني: بطاقة النتيجة والنسخ والإرسال -->
+            <div class="panel result-panel" id="resultPanel">
+              <!-- حالة فارغة قبل إصدار كود -->
+              <div class="empty-result" id="emptyResultState">
+                <div class="empty-ico">🔐</div>
+                <h3>النتيجة والرسالة الجاهزة</h3>
+                <p>بعد اختيار البرنامج وإدخال رمز جهاز العميل والضغط على التفعيل، سيظهر الكود ورسالة العميل وأزرار النسخ والإرسال عبر واتساب هنا فوراً.</p>
+                <div class="feature-pills">
+                  <span>📋 نسخ الكود بضغطة</span>
+                  <span>💬 إرسال مباشر لواتساب</span>
+                  <span>📤 مشاركة سريعة</span>
+                </div>
+              </div>
+
+              <!-- بطاقة النتيجة الفعلية -->
+              <div class="result-content hidden" id="resultBox">
+                <div class="result-head">
+                  <span class="result-badge" id="resultBadge">تفعيل دائم</span>
+                  <span class="result-prog-tag" id="resultProgTag"></span>
+                </div>
+
+                <div class="result-title" id="resultTitle">كود التفعيل الدائم الخاص بهذا الجهاز:</div>
+
+                <!-- الكود الكبير القابل للنقر للنسخ -->
+                <button type="button" class="code-card" id="codeCardBtn" title="اضغط لنسخ الكود">
+                  <span class="code-value" id="generatedCode">----------</span>
+                  <span class="code-tap-hint">اضغط على الكود للنسخ السريع 📋</span>
+                </button>
+
+                <!-- أزرار النسخ والإرسال المرنة -->
+                <div class="share-actions-grid">
+                  <button type="button" class="btn btn-slate" id="btnCopyCode">
+                    📋 نسخ الكود فقط
+                  </button>
+                  <button type="button" class="btn btn-primary" id="btnCopyFull">
+                    ✨ نسخ الرسالة كاملة
+                  </button>
+                  <button type="button" class="btn btn-whatsapp" id="btnSendWhatsApp">
+                    💬 إرسال عبر واتساب
+                  </button>
+                  <button type="button" class="btn btn-soft" id="btnNativeShare">
+                    📤 مشاركة سريعة
+                  </button>
+                </div>
+
+                <!-- صندوق النسخ اليدوي الاحتياطي عند الحاجة -->
+                <div class="manual-copy-box hidden" id="manualCopyBox">
+                  <label class="sub-label">نسخ يدوي احتياطي:</label>
+                  <textarea id="manualCopyArea" rows="3"></textarea>
+                </div>
+
+                <!-- معاينة الرسالة مع إمكانية التعديل -->
+                <div class="message-card">
+                  <div class="message-card-head">
+                    <span>📝 نص الرسالة للعميل</span>
+                    <button type="button" class="text-btn" id="btnToggleEditMsg">✏️ تعديل النص</button>
+                  </div>
+                  <div class="promo-preview" id="promoPreview"></div>
+                  <textarea class="promo-editor hidden" id="promoEditor" rows="7"></textarea>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ==================== 2. صفحة سجل التفعيلات ==================== -->
+        <section class="view-section hidden" id="view-history">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h2>📋 سجل التفعيلات الأخيرة</h2>
+                <p>يُحفظ محلياً على جهازك لإعادة النسخ أو الإرسال بسرعة</p>
+              </div>
+              <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearHistory">🗑️ مسح السجل</button>
+            </div>
+
+            <div class="search-box mb-12">
+              <span class="search-ico">🔍</span>
+              <input type="search" id="historySearch" placeholder="ابحث برمز الجهاز أو اسم البرنامج أو العميل..." autocomplete="off" />
+            </div>
+
+            <div class="history-list" id="historyList"></div>
+          </div>
+        </section>
+
+        <!-- ==================== 3. صفحة إدارة البرامج والمزامنة ==================== -->
+        <section class="view-section hidden" id="view-programs">
+          <div class="programs-layout">
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>📦 قائمة البرامج (<span id="programsTotalCount">20</span>)</h2>
+                  <p>تتحدث تلقائياً من مستودع GitHub لجميع الأجهزة</p>
+                </div>
+                <div class="head-btns">
+                  <button type="button" class="btn btn-soft btn-sm" id="btnRefreshPrograms">🔄 مزامنة الآن</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnOpenAddProgram">➕ إضافة برنامج</button>
+                </div>
+              </div>
+
+              <div class="search-box mb-12">
+                <span class="search-ico">🔍</span>
+                <input type="search" id="manageProgramSearch" placeholder="ابحث في البرامج..." autocomplete="off" />
+              </div>
+
+              <div class="programs-cards-grid" id="programsDirectoryList"></div>
+            </div>
+
+            <!-- نموذج إضافة برنامج جديد ومزامنته مباشرة للمستودع -->
+            <div class="panel hidden" id="addProgramPanel">
+              <div class="panel-head">
+                <div>
+                  <h2>➕ إضافة برنامج جديد للجميع</h2>
+                  <p>عند الحفظ يُضاف مباشرة إلى <code>programs.json</code> في المستودع ويتحدث تلقائياً في كل الجوالات والأجهزة</p>
+                </div>
+                <button type="button" class="icon-btn sm" id="btnCloseAddProgram">✕</button>
+              </div>
+
+              <form id="addProgramForm" class="form-grid">
+                <div>
+                  <label class="sub-label" for="newProgName">اسم البرنامج (بالعربية) *</label>
+                  <input type="text" id="newProgName" required placeholder="مثال: المرشد الرقمي بلس" />
+                </div>
+                <div>
+                  <label class="sub-label" for="newProgCodeName">الاسم البرمجي (codeName) *</label>
+                  <input type="text" id="newProgCodeName" dir="ltr" required placeholder="morshedplus" />
+                </div>
+                <div>
+                  <label class="sub-label" for="newProgSalt">مفتاح التشفير (Salt) *</label>
+                  <input type="text" id="newProgSalt" dir="ltr" required placeholder="ALTHAWWAB_NEWPROG_2026_PRO" />
+                </div>
+                <div class="row-2-eq">
+                  <div>
+                    <label class="sub-label" for="newProgPrefix">البادئة (Prefix) *</label>
+                    <input type="text" id="newProgPrefix" dir="ltr" required value="SCH-" placeholder="SCH-" />
+                  </div>
+                  <div>
+                    <label class="sub-label" for="newProgRepo">مستودع التراخيص (Repo) *</label>
+                    <input type="text" id="newProgRepo" dir="ltr" required placeholder="newprogonlin" />
+                  </div>
+                </div>
+                <div class="row-2-eq">
+                  <div>
+                    <label class="sub-label" for="newProgAlgo">خوارزمية التوليد</label>
+                    <select id="newProgAlgo">
+                      <option value="sha256">SHA-256 (القياسية — 10 خانات)</option>
+                      <option value="sr-act">SR-ACT (ACT-XXXXXX-XXXXXX)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="sub-label" for="newProgCategory">التصنيف</label>
+                    <input type="text" id="newProgCategory" value="مدرسي" placeholder="مدرسي / عقاري / حلقات" />
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-online" id="btnSaveProgramToGithub">☁️ حفظ ومزامنة على GitHub للجميع</button>
+                  <button type="button" class="btn btn-soft" id="btnSaveProgramLocal">💾 إضافة محلياً فقط</button>
+                </div>
+                <div class="inline-alert hidden" id="addProgramAlert"></div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== 4. صفحة الإعدادات والتحديث ==================== -->
+        <section class="view-section hidden" id="view-settings">
+          <div class="settings-grid">
+
+            <!-- إعدادات GitHub -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>☁️ إعدادات الربط مع GitHub</h2>
+                  <p>تُحفظ محلياً داخل جهازك فقط لتنفيذ التفعيل الأونلاين وتحديث البرامج</p>
+                </div>
+              </div>
+
+              <div class="form-grid">
+                <div>
+                  <label class="sub-label" for="ghTokenInput">رمز GitHub Token (Personal Access Token)</label>
+                  <div class="token-row">
+                    <input type="password" id="ghTokenInput" dir="ltr" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off" />
+                    <button type="button" class="icon-btn" id="btnToggleTokenVis" title="إظهار / إخفاء">👁️</button>
+                  </div>
+                </div>
+
+                <div class="row-2-eq">
+                  <div>
+                    <label class="sub-label" for="ghOwnerInput">حساب GitHub</label>
+                    <input type="text" id="ghOwnerInput" dir="ltr" value="abusarahth-cmd" />
+                  </div>
+                  <div>
+                    <label class="sub-label" for="ghBranchInput">الفرع</label>
+                    <input type="text" id="ghBranchInput" dir="ltr" value="main" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="sub-label" for="ghAppRepoInput">مستودع التطبيق (للمزامنة التلقائية للبرامج)</label>
+                  <input type="text" id="ghAppRepoInput" dir="ltr" value="tv1" />
+                </div>
+
+                <div class="form-actions">
+                  <button type="button" class="btn btn-online" id="btnSaveGithub">💾 حفظ واختبار الاتصال</button>
+                  <button type="button" class="btn btn-danger-soft" id="btnClearGithub">🗑️ مسح الرمز</button>
+                </div>
+                <div class="inline-alert hidden" id="ghSettingsAlert"></div>
+              </div>
+            </div>
+
+            <!-- التحديثات والتثبيت -->
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h2>📲 التثبيت والتحديث التلقائي</h2>
+                  <p>يعمل التطبيق على الآيفون والجلاكسي والكمبيوتر ويتحدث تلقائياً</p>
+                </div>
+              </div>
+
+              <div class="info-list">
+                <div class="info-row">
+                  <span>إصدار التطبيق الحالي</span>
+                  <strong id="settingsAppVersion">الإصدار 1 (v1.0.0)</strong>
+                </div>
+                <div class="info-row">
+                  <span>عدد البرامج المحملة</span>
+                  <strong id="settingsProgramsCount">20 برنامجاً</strong>
+                </div>
+                <div class="info-row">
+                  <span>آخر مزامنة للبرامج</span>
+                  <strong id="settingsLastSync">—</strong>
+                </div>
+                <div class="info-row">
+                  <span>حالة الاتصال</span>
+                  <strong id="settingsOnlineState">متصل بالإنترنت</strong>
+                </div>
+              </div>
+
+              <div class="form-actions mt-12">
+                <button type="button" class="btn btn-primary" id="btnCheckUpdateSettings">🔄 فحص التحديثات ومزامنة البرامج</button>
+                <button type="button" class="btn btn-soft hidden" id="btnInstallSettings">📲 تثبيت التطبيق الآن</button>
+              </div>
+              <div class="inline-alert hidden" id="updateSettingsAlert"></div>
+
+              <div class="install-guide">
+                <h4>طريقة التثبيت كتطبيق على أي جهاز:</h4>
+                <ul>
+                  <li><strong>آيفون / آيباد (Safari):</strong> افتح الرابط في سفاري ← اضغط زر المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية».</li>
+                  <li><strong>جلاكسي / أندرويد (Chrome / Samsung Internet):</strong> اضغط «تثبيت التطبيق» أو من القائمة ⋮ ← «إضافة إلى الشاشة الرئيسية».</li>
+                  <li><strong>الكمبيوتر (Chrome / Edge):</strong> اضغط أيقونة التثبيت في شريط العنوان أعلى المتصفح.</li>
+                </ul>
+              </div>
+
+              <div class="divider"></div>
+
+              <div class="form-actions">
+                <button type="button" class="btn btn-soft" id="btnThemeSettings">🌓 تبديل المظهر (داكن / فاتح)</button>
+                <button type="button" class="btn btn-danger-soft" id="btnLockSettings">🔒 قفل التطبيق</button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- شريط التنقل السفلي للجوال -->
+    <nav class="bottom-nav" aria-label="التنقل السفلي">
+      <button type="button" class="bnav-item active" data-view="activate">
+        <span class="bnav-ico">⚡</span>
+        <span>التفعيل</span>
+      </button>
+      <button type="button" class="bnav-item" data-view="history">
+        <span class="bnav-ico">📋</span>
+        <span>السجل</span>
+      </button>
+      <button type="button" class="bnav-item" data-view="programs">
+        <span class="bnav-ico">📦</span>
+        <span>البرامج</span>
+      </button>
+      <button type="button" class="bnav-item" data-view="settings">
+        <span class="bnav-ico">⚙️</span>
+        <span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- إشعار عائم Toast -->
+  <div class="toast-floating" id="floatingToast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

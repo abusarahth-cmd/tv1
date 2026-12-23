@@ -1,0 +1,207 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T22:45:00+03:00",
+  "programs": [
+    {
+      "id": "amlakblus",
+      "name": "أملاك بلس — إدارة الأملاك العقارية",
+      "codeName": "amlakblus",
+      "salt": "AMLAKPLUS_REALESTATE_2026_PRO_KEY",
+      "prefix": "AML-",
+      "repo": "amlakblus",
+      "algo": "sha256",
+      "category": "عقاري",
+      "featured": true
+    },
+    {
+      "id": "motabatymtor",
+      "name": "المتابع الرقمي",
+      "codeName": "motabatymtor",
+      "salt": "ALTHAWWAB_MOTABATYMTOR_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "motabaonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "motabaty",
+      "name": "المتابع الآلي",
+      "codeName": "motabaty",
+      "salt": "ALTHAWWAB_MOTABATY_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "motabaaleonlain",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "mojehrgdmg11",
+      "name": "الموجه الرقمي",
+      "codeName": "mojehrgdmg11",
+      "salt": "ALTHAWWAB_MOJEH11_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "mojahonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "wakeelrg11",
+      "name": "الوكيل الرقمي",
+      "codeName": "wakeelrg11",
+      "salt": "ALTHAWWAB_WAKEEL11_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "wakelonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "mosalatrg11",
+      "name": "المساءلات الرقمية",
+      "codeName": "mosalatrg11",
+      "salt": "ALTHAWWAB_MOSALAT11_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "mosalatonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "alnashatrg11",
+      "name": "النشاط الطلابي الرقمي",
+      "codeName": "alnashatrg11",
+      "salt": "ALTHAWWAB_ALNASHAT11_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "nashatonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "ntajm",
+      "name": "دراسة النتائج",
+      "codeName": "ntajm",
+      "salt": "ALTHAWWAB_NTAJM_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "ntajonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "sjelhothor",
+      "name": "سجل الحضور",
+      "codeName": "sjelhothor",
+      "salt": "ALTHAWWAB_SJELHOTHOR_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "sjelonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "skrtershaml",
+      "name": "السكرتير الرقمي الشامل",
+      "codeName": "skrtershaml",
+      "salt": "ALTHAWWAB_SKRTERSHAML_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "skrtershamlonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "skrterrg",
+      "name": "السكرتير الرقمي",
+      "codeName": "skrterrg",
+      "salt": "ALTHAWWAB_SKRTERRG_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "skrteronlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "sader",
+      "name": "الصادر والوارد",
+      "codeName": "sader",
+      "salt": "ALTHAWWAB_SADER_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "saderonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "mojehrgdmg",
+      "name": "الموجه الرقمي الاحتياطي",
+      "codeName": "mojehrgdmg",
+      "salt": "ALTHAWWAB_MOJEH_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "mojahonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "aldragat",
+      "name": "إدارة الدرجات للمعلمين والمعلمات",
+      "codeName": "aldragat",
+      "salt": "ALTHAWWAB_ALDRAGAT_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "drjatonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "lijan",
+      "name": "لجان الاختبارات",
+      "codeName": "lijan",
+      "salt": "ALTHAWWAB_LIJAN_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "lijanonlin",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "dwratonlin",
+      "name": "البرامج التدريبية",
+      "codeName": "dwratonlin",
+      "salt": "ALTHAWWAB_DWRAT_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "dwratonlin",
+      "algo": "sha256",
+      "category": "تدريبي"
+    },
+    {
+      "id": "wakeelkas",
+      "name": "الوكيل بلس",
+      "codeName": "wakeelkas",
+      "salt": "ALTHAWWAB_WAKEEL11_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "wakeelkas",
+      "algo": "sha256",
+      "category": "مدرسي"
+    },
+    {
+      "id": "atharonlin",
+      "name": "قياس الأثر — التوجيه الطلابي",
+      "codeName": "atharonlin",
+      "salt": "ALTHAWWAB_GUIDANCE_2026_PRO_KEY",
+      "prefix": "SR-",
+      "repo": "atharonlin",
+      "algo": "sr-act",
+      "category": "توجيه وتقارير"
+    },
+    {
+      "id": "taqreronlin",
+      "name": "منشئ التقارير الرسمية الذكي",
+      "codeName": "taqreronlin",
+      "salt": "ALTHAWWAB_ADMIN_2026_PRO_KEY",
+      "prefix": "SR-",
+      "repo": "taqareronlin",
+      "algo": "sr-act",
+      "category": "توجيه وتقارير"
+    },
+    {
+      "id": "halaqat",
+      "name": "كتاتيب — إدارة حلقات التحفيظ",
+      "codeName": "halaqat",
+      "salt": "ALTHAWWAB_KATATEEB_2026_PRO",
+      "prefix": "KTB-",
+      "repo": "halaqat",
+      "algo": "sha256",
+      "category": "حلقات"
+    }
+  ]
+}

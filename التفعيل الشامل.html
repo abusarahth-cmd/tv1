@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>المولّد الشامل (تفعيل أونلاين + أوفلاين وتمديد) - منظومة البرامج</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+    }
+    body {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      background: rgba(30, 41, 59, 0.96);
+      border: 1px solid #475569;
+      border-radius: 20px;
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 520px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .header h2 {
+      margin: 0 0 6px;
+      color: #38bdf8;
+      font-size: 20px;
+    }
+    .header p {
+      margin: 0;
+      color: #94a3b8;
+      font-size: 13px;
+    }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #94a3b8;
+    }
+    .status-pill.connected {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+    }
+    .status-pill.warn {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+    }
+    .top-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .btn-mini {
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini:hover { border-color: #38bdf8; color: #fff; }
+    .btn-mini.danger { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }
+
+    label {
+      display: block;
+      margin: 14px 0 7px;
+      font-weight: 600;
+      color: #cbd5e1;
+      font-size: 14px;
+    }
+    select, input {
+      width: 100%;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #475569;
+      background-color: #0f172a !important;
+      color: #ffffff;
+      font-size: 15.5px;
+      outline: none;
+      transition: border-color 0.2s;
+      display: block;
+      position: relative;
+      z-index: 10;
+      -webkit-transform: translateZ(0);
+      transform: translateZ(0);
+      isolation: isolate;
+    }
+    select:focus, input:focus { border-color: #38bdf8; }
+    input#deviceId {
+      text-align: center;
+      letter-spacing: 1.5px;
+      font-weight: bold;
+      text-transform: uppercase;
+      direction: ltr;
+    }
+    .input-wrapper {
+      position: relative;
+      z-index: 10;
+      background-color: #1e293b;
+      padding: 2px 0;
+      margin-bottom: 12px;
+    }
+
+    /* التبويبات: أوفلاين / أونلاين */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 16px 0 12px;
+      padding: 5px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 14px;
+    }
+    .mode-tab {
+      padding: 11px 8px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .mode-tab.active-offline {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+    }
+    .mode-tab.active-online {
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+      position: relative;
+      z-index: 1;
+      flex-wrap: wrap;
+    }
+    .btn-perm {
+      flex: 1.25;
+      min-width: 140px;
+      padding: 14px 10px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-ext {
+      flex: 1;
+      min-width: 125px;
+      padding: 14px 10px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0f172a;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-online-perm {
+      flex: 1.25;
+      min-width: 145px;
+      padding: 14px 10px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #ffffff;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-online-ext {
+      flex: 1;
+      min-width: 130px;
+      padding: 14px 10px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #0f172a;
+      font-size: 14.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 110px;
+      gap: 8px;
+      align-items: end;
+    }
+    @media (max-width: 440px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    .result-box {
+      margin-top: 20px;
+      background: #0f172a;
+      border: 2px dashed #10b981;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+      display: none;
+    }
+    .result-box.ext-mode { border-color: #f59e0b; }
+    .result-box.online-mode { border-color: #38bdf8; }
+    .result-title { font-size: 13px; color: #6ee7b7; margin-bottom: 6px; font-weight: bold; }
+    .result-box.ext-mode .result-title { color: #fcd34d; }
+    .result-box.online-mode .result-title { color: #7dd3fc; }
+    .code-display {
+      font-size: 23px;
+      font-weight: 800;
+      color: #10b981;
+      letter-spacing: 2px;
+      margin: 8px 0 14px;
+      user-select: all;
+      -webkit-user-select: all;
+      direction: ltr;
+      word-break: break-all;
+    }
+    .result-box.ext-mode .code-display { color: #fbbf24; font-size: 21px; }
+    .result-box.online-mode .code-display { color: #38bdf8; font-size: 20px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-copy {
+      flex: 1;
+      min-width: 120px;
+      padding: 12px 10px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-code-only { background: #334155; }
+    .btn-full-msg { background: #0284c7; }
+
+    .promo-preview {
+      margin-top: 14px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #cbd5e1;
+      text-align: right;
+      white-space: pre-line;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .manual-copy-box {
+      margin-top: 10px;
+      display: none;
+    }
+    .manual-copy-box textarea {
+      width: 100%;
+      min-height: 68px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid #38bdf8;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+      text-align: center;
+      direction: ltr;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    .toast {
+      margin-top: 10px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #38bdf8;
+      text-align: center;
+      display: none;
+    }
+    .alert-inline {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      line-height: 1.6;
+      display: none;
+    }
+    .alert-inline.info { background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
+    .alert-inline.ok { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.45); color: #a7f3d0; }
+    .alert-inline.err { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .alert-inline.warn { background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); color: #fde68a; }
+
+    /* إعدادات GitHub */
+    .settings-box {
+      margin-bottom: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: #0f172a;
+      border: 1px solid #38bdf8;
+      display: none;
+    }
+    .settings-box h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      color: #38bdf8;
+    }
+    .settings-help {
+      font-size: 12px;
+      color: #94a3b8;
+      line-height: 1.6;
+      margin: 0 0 10px;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- شاشة قفل المطور -->
+  <div class="card" id="lockScreen">
+    <div class="header">
+      <h2>🔒 دخول المطور</h2>
+      <p>أدخل رمز المرور لفتح المولّد الشامل</p>
+    </div>
+    <input type="password" id="pinInput" inputmode="numeric" placeholder="••••" onkeyup="if(event.key==='Enter') unlockApp()" style="text-align:center; direction:ltr;" />
+    <button type="button" class="btn-perm" style="width:100%; margin-top:16px;" onclick="unlockApp()">دخول</button>
+    <div class="toast" id="pinError" style="color:#f87171;"></div>
+  </div>
+
+  <!-- الشاشة الرئيسية للمولّد -->
+  <div class="card hidden" id="mainApp">
+    <div class="top-bar">
+      <span class="status-pill" id="ghStatusPill">☁️ GitHub: غير مربوط</span>
+      <div class="top-actions">
+        <button type="button" class="btn-mini" onclick="toggleGithubSettings()">⚙️ إعدادات الأونلاين</button>
+        <button type="button" class="btn-mini danger" onclick="lockApp()">🔒 قفل</button>
+      </div>
+    </div>
+
+    <!-- لوحة إعدادات GitHub للتفعيل المباشر أونلاين -->
+    <div class="settings-box" id="githubSettingsBox">
+      <h3>⚙️ إعدادات التفعيل المباشر أونلاين (GitHub)</h3>
+      <p class="settings-help">
+        يُحفظ رمز الدخول محلياً داخل متصفحك فقط لتفعيل وتمديد العملاء مباشرة أونلاين.
+      </p>
+      <label for="ghTokenInput" style="margin-top:6px;">رمز GitHub Token:</label>
+      <input type="password" id="ghTokenInput" placeholder="ghp_xxxxxxxxxxxx" autocomplete="off" style="direction:ltr; font-size:13.5px;" />
+
+      <div class="row-2" style="margin-top:8px;">
+        <div>
+          <label for="ghOwnerInput" style="margin-top:4px;">حساب GitHub:</label>
+          <input type="text" id="ghOwnerInput" value="abusarahth-cmd" style="direction:ltr; font-size:13.5px;" />
+        </div>
+        <div>
+          <label for="ghBranchInput" style="margin-top:4px;">الفرع:</label>
+          <input type="text" id="ghBranchInput" value="main" style="direction:ltr; font-size:13.5px;" />
+        </div>
+      </div>
+
+      <div class="btn-group" style="margin-top:12px;">
+        <button type="button" class="btn-online-perm" onclick="saveGithubSettings()">💾 حفظ واختبار الاتصال</button>
+        <button type="button" class="btn-mini danger" style="padding:12px 14px;" onclick="clearGithubToken()">🗑️ مسح</button>
+      </div>
+      <div class="alert-inline" id="ghSettingsAlert"></div>
+    </div>
+
+    <div class="header">
+      <h2>🔐 المولّد الشامل للتفعيل والتمديد</h2>
+      <p>تفعيل دائم وتمديد (5 أيام) — أونلاين أو بإرسال الرمز</p>
+    </div>
+
+    <label for="program">1. اختر البرنامج المطلوب:</label>
+    <select id="program" onchange="onProgramChange()">
+      <option value="AMLAKPLUS_REALESTATE_2026_PRO_KEY" data-program-name="amlakblus" data-name="أملاك بلس — إدارة الأملاك العقارية" data-prefix="AML-" data-repo="amlakblus">★ أملاك بلس — إدارة الأملاك العقارية (amlakblus)</option>
+      <option value="ALTHAWWAB_MOTABATYMTOR_2026_PRO" data-program-name="motabatymtor" data-name="المتابع الرقمي" data-prefix="SCH-" data-repo="motabaonlin">1. المتابع الرقمي (motabatymtor)</option>
+      <option value="ALTHAWWAB_MOTABATY_2026_PRO" data-program-name="motabaty" data-name="المتابع الآلي" data-prefix="SCH-" data-repo="motabaaleonlain">2. المتابع الآلي (motabaty)</option>
+      <option value="ALTHAWWAB_MOJEH11_2026_PRO" data-program-name="mojehrgdmg11" data-name="الموجه الرقمي" data-prefix="SCH-" data-repo="mojahonlin">3. الموجه الرقمي (mojehrgdmg 11)</option>
+      <option value="ALTHAWWAB_WAKEEL11_2026_PRO" data-program-name="wakeelrg11" data-name="الوكيل الرقمي" data-prefix="SCH-" data-repo="wakelonlin">4. الوكيل الرقمي (wakeelrg11)</option>
+      <option value="ALTHAWWAB_MOSALAT11_2026_PRO" data-program-name="mosalatrg11" data-name="المساءلات الرقمية" data-prefix="SCH-" data-repo="mosalatonlin">5. المساءلات الرقمية (mosalatrg11)</option>
+      <option value="ALTHAWWAB_ALNASHAT11_2026_PRO" data-program-name="alnashatrg11" data-name="النشاط الطلابي الرقمي" data-prefix="SCH-" data-repo="nashatonlin">6. النشاط الطلابي الرقمي (alnashatrg11)</option>
+      <option value="ALTHAWWAB_NTAJM_2026_PRO" data-program-name="ntajm" data-name="دراسة النتائج" data-prefix="SCH-" data-repo="ntajonlin">7. دراسة النتائج (ntajm)</option>
+      <option value="ALTHAWWAB_SJELHOTHOR_2026_PRO" data-program-name="sjelhothor" data-name="سجل الحضور" data-prefix="SCH-" data-repo="sjelonlin">8. سجل الحضور (sjelhothor)</option>
+      <option value="ALTHAWWAB_SKRTERSHAML_2026_PRO" data-program-name="skrtershaml" data-name="السكرتير الرقمي الشامل" data-prefix="SCH-" data-repo="skrtershamlonlin">9. السكرتير الرقمي الشامل (skrtershaml)</option>
+      <option value="ALTHAWWAB_SKRTERRG_2026_PRO" data-program-name="skrterrg" data-name="السكرتير الرقمي" data-prefix="SCH-" data-repo="skrteronlin">10. السكرتير الرقمي (skrterrg)</option>
+      <option value="ALTHAWWAB_SADER_2026_PRO" data-program-name="sader" data-name="الصادر والوارد" data-prefix="SCH-" data-repo="saderonlin">11. الصادر والوارد (sader)</option>
+      <option value="ALTHAWWAB_MOJEH_2026_PRO" data-program-name="mojehrgdmg" data-name="الموجه الرقمي الاحتياطي" data-prefix="SCH-" data-repo="mojahonlin">12. الموجه الرقمي الاحتياطي (mojehrgdmg)</option>
+      <option value="ALTHAWWAB_ALDRAGAT_2026_PRO" data-program-name="aldragat" data-name="إدارة الدرجات للمعلمين والمعلمات" data-prefix="SCH-" data-repo="drjatonlin">13. إدارة الدرجات للمعلمين والمعلمات (Aldragat)</option>
+      <option value="ALTHAWWAB_LIJAN_2026_PRO" data-program-name="lijan" data-name="لجان الاختبارات" data-prefix="SCH-" data-repo="lijanonlin">14. لجان الاختبارات (lijan)</option>
+      <option value="ALTHAWWAB_DWRAT_2026_PRO" data-program-name="dwratonlin" data-name="البرامج التدريبية" data-prefix="SCH-" data-repo="dwratonlin">15. البرامج التدريبية (dwratonlin)</option>
+      <option value="ALTHAWWAB_WAKEEL11_2026_PRO" data-program-name="wakeelkas" data-name="الوكيل بلس" data-prefix="SCH-" data-repo="wakeelkas">16. الوكيل بلس (wakeelkas)</option>
+      <option value="ALTHAWWAB_GUIDANCE_2026_PRO_KEY" data-program-name="atharonlin" data-name="قياس الأثر — التوجيه الطلابي" data-prefix="SR-" data-repo="atharonlin" data-algo="sr-act">17. قياس الأثر — التوجيه الطلابي (atharonlin)</option>
+      <option value="ALTHAWWAB_ADMIN_2026_PRO_KEY" data-program-name="taqreronlin" data-name="منشئ التقارير الرسمية الذكي" data-prefix="SR-" data-repo="taqareronlin" data-algo="sr-act">18. منشئ التقارير الرسمية الذكي (taqreronlin)</option>
+      <option value="ALTHAWWAB_KATATEEB_2026_PRO" data-program-name="halaqat" data-name="كتاتيب — إدارة حلقات التحفيظ" data-prefix="KTB-" data-repo="halaqat">19. كتاتيب — إدارة حلقات التحفيظ (halaqat)</option>
+    </select>
+
+    <label for="deviceId">2. الصق رمز جهاز العميل (Device ID):</label>
+    <div class="input-wrapper">
+      <input type="text" id="deviceId" name="serial_id" placeholder="AML-XXXX-XXXX" autocomplete="off" autocorrect="off" spellcheck="false" />
+    </div>
+    <div class="alert-inline warn" id="prefixWarning"></div>
+
+    <!-- اختيار طريقة التفعيل -->
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab active-online" id="tabOnline" onclick="switchMode('online')">☁️ تفعيل مباشر (أونلاين)</button>
+      <button type="button" class="mode-tab" id="tabOffline" onclick="switchMode('offline')">🔑 إرسال الرمز (أوفلاين)</button>
+    </div>
+
+    <!-- أزرار التفعيل المباشر أونلاين -->
+    <div id="onlinePanel">
+      <div class="btn-group">
+        <button type="button" class="btn-online-perm" id="btnOnlineActivate" onclick="onlineAction('active')">☁️ تفعيل دائم أونلاين</button>
+        <button type="button" class="btn-online-ext" id="btnOnlineExtend" onclick="onlineAction('extend')">⏳ تمديد 5 أيام أونلاين</button>
+      </div>
+      <div class="alert-inline" id="onlineStatusAlert"></div>
+    </div>
+
+    <!-- أزرار إرسال الرمز أوفلاين -->
+    <div id="offlinePanel" class="hidden">
+      <div class="btn-group">
+        <button type="button" class="btn-perm" onclick="generateCode('PERM')">🔐 تفعيل دائم</button>
+        <button type="button" class="btn-ext" id="btnExtend" onclick="generateCode('EXT5')">⏳ تمديد 5 أيام</button>
+      </div>
+    </div>
+
+    <!-- صندوق النتيجة والنسخ -->
+    <div class="result-box" id="resultBox">
+      <div class="result-title" id="resultTitle">كود التفعيل الدائم الخاص بهذا الجهاز:</div>
+      <div class="code-display" id="generatedCode">----------</div>
+      <div class="actions">
+        <button type="button" class="btn-copy btn-code-only" onclick="copyCodeOnly()">📋 نسخ الكود فقط</button>
+        <button type="button" class="btn-copy btn-full-msg" onclick="copyFullReply()">✨ نسخ الرسالة للعميل</button>
+      </div>
+      <div class="manual-copy-box" id="manualCopyBox">
+        <textarea id="manualCopyArea"></textarea>
+      </div>
+      <div class="promo-preview" id="promoPreview"></div>
+      <div class="toast" id="toastMsg">تم النسخ إلى الحافظة بنجاح ✓</div>
+    </div>
+  </div>
+
+  <script>
+    const DEVELOPER_PIN = "1401";
+    const STORAGE_KEYS = {
+      unlocked: 'dev_unlocked',
+      ghToken: 'gh_activation_token',
+      ghOwner: 'gh_activation_owner',
+      ghBranch: 'gh_activation_branch'
+    };
+
+    function getSelectedProgramInfo() {
+      const select = document.getElementById('program');
+      const opt = select.options[select.selectedIndex];
+      const owner = (localStorage.getItem(STORAGE_KEYS.ghOwner) || 'abusarahth-cmd').trim() || 'abusarahth-cmd';
+      const branch = (localStorage.getItem(STORAGE_KEYS.ghBranch) || 'main').trim() || 'main';
+      return {
+        salt: select.value,
+        codeName: opt.getAttribute('data-program-name') || '',
+        name: opt.getAttribute('data-name') || '',
+        prefix: opt.getAttribute('data-prefix') || 'SCH-',
+        repo: opt.getAttribute('data-repo') || '',
+        algo: opt.getAttribute('data-algo') || 'sha256',
+        owner,
+        branch
+      };
+    }
+
+    function extractDeviceIdFromText(raw) {
+      if (!raw) return '';
+      const upper = String(raw).toUpperCase();
+      const amlMatch = upper.match(/AML-[A-Z0-9]+(?:-[A-Z0-9]+)*/);
+      if (amlMatch) return amlMatch[0];
+      const ktbMatch = upper.match(/KTB-[A-Z0-9]+(?:-[A-Z0-9]+)*/);
+      if (ktbMatch) return ktbMatch[0];
+      const schMatch = upper.match(/SCH-[A-Z0-9]+(?:-[A-Z0-9]+)*/);
+      if (schMatch) return schMatch[0];
+      const srMatch = upper.match(/SR-[A-Z0-9]+(?:-[A-Z0-9]+)*/);
+      if (srMatch) return srMatch[0];
+      const tokenMatch = upper.match(/[A-Z0-9]+(?:-[A-Z0-9]+)+|[A-Z0-9]{4,}/);
+      if (tokenMatch) return tokenMatch[0];
+      return upper.replace(/[^A-Z0-9-]/g, '');
+    }
+
+    function cleanTypingDeviceId(raw) {
+      if (!raw) return '';
+      const str = String(raw);
+      if (/[\s\u0600-\u06FF]/.test(str)) {
+        return extractDeviceIdFromText(str);
+      }
+      return str.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    function base64ToUtf8(b64) {
+      const clean = String(b64 || '').replace(/\s+/g, '');
+      const binary = atob(clean);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new TextDecoder('utf-8').decode(bytes);
+    }
+
+    (function bindDeviceIdSanitizer() {
+      const input = document.getElementById('deviceId');
+      if (!input) return;
+
+      input.addEventListener('paste', function (e) {
+        const clipboardData = e.clipboardData || window.clipboardData;
+        if (!clipboardData) return;
+        const pastedText = clipboardData.getData('text');
+        if (!pastedText) return;
+        e.preventDefault();
+        const cleaned = extractDeviceIdFromText(pastedText);
+        autoDetectProgramForDeviceId(cleaned);
+        input.value = cleaned;
+        updatePrefixWarning();
+      });
+
+      input.addEventListener('input', function () {
+        const cleaned = cleanTypingDeviceId(input.value);
+        if (input.value !== cleaned) {
+          input.value = cleaned;
+        }
+        autoDetectProgramForDeviceId(cleaned);
+        updatePrefixWarning();
+      });
+    })();
+
+    function autoDetectProgramForDeviceId(deviceId) {
+      if (!deviceId) return;
+      const select = document.getElementById('program');
+      if (deviceId.startsWith('AML-') && select.value !== 'AMLAKPLUS_REALESTATE_2026_PRO_KEY') {
+        select.value = 'AMLAKPLUS_REALESTATE_2026_PRO_KEY';
+        updatePlaceholder();
+      } else if (deviceId.startsWith('KTB-') && select.value !== 'ALTHAWWAB_KATATEEB_2026_PRO') {
+        select.value = 'ALTHAWWAB_KATATEEB_2026_PRO';
+        updatePlaceholder();
+      }
+    }
+
+    function updatePrefixWarning() {
+      const warnEl = document.getElementById('prefixWarning');
+      const info = getSelectedProgramInfo();
+      const val = document.getElementById('deviceId').value.trim().toUpperCase();
+      if (!val || val.length < 3) {
+        warnEl.style.display = 'none';
+        return;
+      }
+      const detectedPrefix = val.startsWith('AML-') ? 'AML-'
+        : val.startsWith('KTB-') ? 'KTB-'
+        : val.startsWith('SR-') ? 'SR-'
+        : val.startsWith('SCH-') ? 'SCH-'
+        : '';
+      if (detectedPrefix && detectedPrefix !== info.prefix) {
+        warnEl.textContent = `⚠️ تنبيه: البرنامج المختار يستخدم رمز جهاز يبدأ بـ ${info.prefix} وليس ${detectedPrefix}، تأكد من اختيار البرنامج الصحيح.`;
+        warnEl.style.display = 'block';
+      } else {
+        warnEl.style.display = 'none';
+      }
+    }
+
+    function unlockApp() {
+      const rawPin = document.getElementById('pinInput').value.trim();
+      const pin = rawPin.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      if (pin === DEVELOPER_PIN) {
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        try { localStorage.setItem(STORAGE_KEYS.unlocked, '1'); } catch (e) {}
+        initAppUI();
+      } else {
+        const err = document.getElementById('pinError');
+        err.textContent = "❌ رمز الدخول غير صحيح";
+        err.style.display = 'block';
+      }
+    }
+
+    function lockApp() {
+      try { localStorage.removeItem(STORAGE_KEYS.unlocked); } catch (e) {}
+      document.getElementById('mainApp').classList.add('hidden');
+      document.getElementById('lockScreen').classList.remove('hidden');
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinError').style.display = 'none';
+    }
+
+    function initAppUI() {
+      document.getElementById('ghTokenInput').value = localStorage.getItem(STORAGE_KEYS.ghToken) || '';
+      document.getElementById('ghOwnerInput').value = localStorage.getItem(STORAGE_KEYS.ghOwner) || 'abusarahth-cmd';
+      document.getElementById('ghBranchInput').value = localStorage.getItem(STORAGE_KEYS.ghBranch) || 'main';
+      refreshGithubStatusPill();
+      updatePlaceholder();
+    }
+
+    try {
+      if (localStorage.getItem(STORAGE_KEYS.unlocked) === '1') {
+        document.getElementById('lockScreen').classList.add('hidden');
+        document.getElementById('mainApp').classList.remove('hidden');
+        initAppUI();
+      }
+    } catch (e) {}
+
+    function refreshGithubStatusPill() {
+      const pill = document.getElementById('ghStatusPill');
+      const token = (localStorage.getItem(STORAGE_KEYS.ghToken) || '').trim();
+      if (token) {
+        pill.className = 'status-pill connected';
+        pill.textContent = '☁️ الأونلاين: متصل وجاهز ✓';
+      } else {
+        pill.className = 'status-pill warn';
+        pill.textContent = '☁️ الأونلاين: اضبط رمز GitHub';
+      }
+    }
+
+    function toggleGithubSettings() {
+      const box = document.getElementById('githubSettingsBox');
+      box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function showInlineAlert(elId, type, msg) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      el.className = 'alert-inline ' + type;
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function hideInlineAlert(elId) {
+      const el = document.getElementById(elId);
+      if (el) el.style.display = 'none';
+    }
+
+    async function saveGithubSettings() {
+      const token = document.getElementById('ghTokenInput').value.trim();
+      const owner = document.getElementById('ghOwnerInput').value.trim() || 'abusarahth-cmd';
+      const branch = document.getElementById('ghBranchInput').value.trim() || 'main';
+
+      localStorage.setItem(STORAGE_KEYS.ghOwner, owner);
+      localStorage.setItem(STORAGE_KEYS.ghBranch, branch);
+
+      if (!token) {
+        localStorage.removeItem(STORAGE_KEYS.ghToken);
+        refreshGithubStatusPill();
+        showInlineAlert('ghSettingsAlert', 'warn', 'تم حفظ الإعدادات بدون رمز GitHub.');
+        return;
+      }
+
+      showInlineAlert('ghSettingsAlert', 'info', 'جاري التحقق من الاتصال...');
+      try {
+        const res = await fetch('https://api.github.com/user', {
+          headers: {
+            'Authorization': 'Bearer ' + token,
+            'Accept': 'application/vnd.github+json'
+          },
+          cache: 'no-store'
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const user = await res.json();
+        localStorage.setItem(STORAGE_KEYS.ghToken, token);
+        refreshGithubStatusPill();
+        showInlineAlert('ghSettingsAlert', 'ok', `✅ تم الربط بنجاح (${user.login || owner})`);
+        setTimeout(() => {
+          document.getElementById('githubSettingsBox').style.display = 'none';
+        }, 1200);
+      } catch (err) {
+        showInlineAlert('ghSettingsAlert', 'err', '❌ تعذر التحقق من الرمز، تأكد من صحته والاتصال بالإنترنت.');
+      }
+    }
+
+    function clearGithubToken() {
+      localStorage.removeItem(STORAGE_KEYS.ghToken);
+      document.getElementById('ghTokenInput').value = '';
+      refreshGithubStatusPill();
+      showInlineAlert('ghSettingsAlert', 'warn', 'تم مسح الرمز.');
+    }
+
+    function switchMode(mode) {
+      const tabOff = document.getElementById('tabOffline');
+      const tabOn = document.getElementById('tabOnline');
+      const panelOff = document.getElementById('offlinePanel');
+      const panelOn = document.getElementById('onlinePanel');
+
+      if (mode === 'online') {
+        tabOff.className = 'mode-tab';
+        tabOn.className = 'mode-tab active-online';
+        panelOff.classList.add('hidden');
+        panelOn.classList.remove('hidden');
+      } else {
+        tabOff.className = 'mode-tab active-offline';
+        tabOn.className = 'mode-tab';
+        panelOff.classList.remove('hidden');
+        panelOn.classList.add('hidden');
+      }
+      hideInlineAlert('onlineStatusAlert');
+    }
+
+    function updatePlaceholder() {
+      const info = getSelectedProgramInfo();
+      document.getElementById('deviceId').placeholder = info.prefix === 'SR-' ? 'SR-XXXXXXXX' : (info.prefix + 'XXXX-XXXX');
+    }
+
+    function onProgramChange() {
+      document.getElementById('deviceId').value = '';
+      document.getElementById('resultBox').style.display = 'none';
+      document.getElementById('manualCopyBox').style.display = 'none';
+      document.getElementById('toastMsg').style.display = 'none';
+      document.getElementById('prefixWarning').style.display = 'none';
+      hideInlineAlert('onlineStatusAlert');
+      updatePlaceholder();
+    }
+
+    // ================= SHA-256 =================
+    function sha256(ascii) {
+      function rightRotate(value, amount) { return (value >>> amount) | (value << (32 - amount)); }
+      var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProperty = 'length';
+      var i, j, result = '', words = [], asciiBitLength = ascii[lengthProperty] * 8;
+      var hash = sha256.h = sha256.h || [], k = sha256.k = sha256.k || [];
+      var primeCounter = k[lengthProperty], isComposite = {};
+      for (var candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+      for (i = 0; i < ascii[lengthProperty]; i++) {
+        j = ascii.charCodeAt(i);
+        if (j >> 8) return;
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
+      words[words[lengthProperty]] = (asciiBitLength);
+      for (j = 0; j < words[lengthProperty];) {
+        var w = words.slice(j, j += 16), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (i = 0; i < 64; i++) {
+          var w15 = w[i - 15], w2 = w[i - 2], a = hash[0], e = hash[4];
+          var temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+            + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i]
+            + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          var temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (i = 0; i < 8; i++) {
+        for (j = 3; j + 1; j--) {
+          var b = (hash[i] >> (j * 8)) & 255;
+          result += ((b < 16) ? 0 : '') + b.toString(16);
+        }
+      }
+      return result;
+    }
+
+    function utf8Encode(str) { return unescape(encodeURIComponent(str)); }
+
+    function computePermanentCode(deviceId, info) {
+      if (info && info.algo === 'sr-act') {
+        const cleanId = (deviceId || '').trim().toUpperCase();
+        const raw = cleanId + '::' + info.salt;
+        let hash1 = 0, hash2 = 5381;
+        for (let i = 0; i < raw.length; i++) {
+          const ch = raw.charCodeAt(i);
+          hash1 = ((hash1 << 5) - hash1) + ch;
+          hash1 |= 0;
+          hash2 = ((hash2 << 5) + hash2) ^ ch;
+        }
+        const part1 = Math.abs(hash1).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+        const part2 = Math.abs(hash2).toString(16).toUpperCase().padStart(6, '0').slice(0, 6);
+        return `ACT-${part1}-${part2}`;
+      }
+      return sha256(utf8Encode(deviceId + info.salt)).substring(0, 10).toUpperCase();
+    }
+
+    // ================= التفعيل أوفلاين (إرسال الرمز للمستخدم) =================
+    function generateCode(mode) {
+      const info = getSelectedProgramInfo();
+      const deviceId = extractDeviceIdFromText(document.getElementById('deviceId').value).trim().toUpperCase();
+      document.getElementById('deviceId').value = deviceId;
+      updatePrefixWarning();
+
+      if (!deviceId) {
+        alert('يرجى إدخال رمز جهاز العميل أولاً!');
+        return;
+      }
+
+      const resultBox = document.getElementById('resultBox');
+      resultBox.classList.remove('ext-mode', 'online-mode');
+
+      if (mode === 'EXT5') {
+        const hash = sha256(utf8Encode(deviceId + info.salt + "_EXT5"));
+        const code = "EXT5-" + hash.substring(0, 8).toUpperCase();
+
+        resultBox.classList.add('ext-mode');
+        document.getElementById('resultTitle').textContent = '⏳ كود تمديد الفترة التجريبية (5 أيام):';
+        document.getElementById('generatedCode').textContent = code;
+        document.getElementById('promoPreview').textContent = `⏳ *تم إصدار كود تمديد الفترة التجريبية (5 أيام)* ⏳
+
+📌 *البرنامج:* ${info.name}${info.codeName ? ` (${info.codeName})` : ''}
+💻 *رمز الجهاز:* ${deviceId}
+🔑 *كود التمديد:*
+${code}
+
+📝 *طريقة التفعيل:*
+1. افتح البرنامج واضغط على (تفعيل النسخة).
+2. الصق كود التمديد أعلاه ثم اضغط (تفعيل).
+
+🌟 *نسعد بخدمتكم دائماً!*`;
+      } else {
+        const code = computePermanentCode(deviceId, info);
+
+        document.getElementById('resultTitle').textContent = '🔐 كود التفعيل الدائم الخاص بهذا الجهاز:';
+        document.getElementById('generatedCode').textContent = code;
+        document.getElementById('promoPreview').textContent = `حياكم الله، تم إصدار ترخيص التفعيل الدائم لبرنامج (${info.name}${info.codeName ? ` - ${info.codeName}` : ''}) الخاص بجهازكم (${deviceId}):
+
+🔑 كود التفعيل: ${code}
+
+نسعد بخدمتكم دائماً.`;
+      }
+
+      resultBox.style.display = 'block';
+      document.getElementById('manualCopyBox').style.display = 'none';
+      document.getElementById('toastMsg').style.display = 'none';
+    }
+
+    // ================= التفعيل المباشر أونلاين =================
+    async function fetchLicensesFromGithub(info, token) {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}/contents/licenses.json?ref=${encodeURIComponent(info.branch)}&t=${Date.now()}`;
+      const res = await fetch(apiUrl, {
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Accept': 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      });
+      if (res.status === 404) {
+        return {
+          sha: null,
+          data: {
+            program: info.codeName || info.repo,
+            updatedAt: new Date().toISOString(),
+            activated: [],
+            devices: {}
+          }
+        };
+      }
+      if (!res.ok) {
+        let msg = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.message) msg += ` (${errJson.message})`;
+        } catch (e) {}
+        throw new Error(msg);
+      }
+      const fileObj = await res.json();
+      const rawText = base64ToUtf8(fileObj.content || '');
+      let parsed = rawText.trim() ? JSON.parse(rawText) : {};
+      if (!parsed || typeof parsed !== 'object') parsed = {};
+      if (!Array.isArray(parsed.activated)) parsed.activated = [];
+      if (!parsed.devices || typeof parsed.devices !== 'object') parsed.devices = {};
+      return { sha: fileObj.sha, data: parsed };
+    }
+
+    async function saveLicensesToGithub(info, token, dataObj, sha, commitMessage) {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}/contents/licenses.json`;
+      const body = {
+        message: commitMessage,
+        content: utf8ToBase64(JSON.stringify(dataObj, null, 2) + '\n'),
+        branch: info.branch
+      };
+      if (sha) body.sha = sha;
+
+      const res = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!res.ok) {
+        let detail = `HTTP ${res.status}`;
+        try {
+          const errJson = await res.json();
+          if (errJson && errJson.message) detail += ` — ${errJson.message}`;
+        } catch (e) {}
+        throw new Error(detail);
+      }
+      return await res.json();
+    }
+
+    function setOnlineButtonsDisabled(disabled) {
+      ['btnOnlineActivate', 'btnOnlineExtend'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.disabled = disabled;
+      });
+    }
+
+    async function onlineAction(actionType) {
+      const info = getSelectedProgramInfo();
+      const deviceId = extractDeviceIdFromText(document.getElementById('deviceId').value).trim().toUpperCase();
+      document.getElementById('deviceId').value = deviceId;
+      updatePrefixWarning();
+
+      if (!deviceId) {
+        alert('يرجى إدخال رمز جهاز العميل أولاً!');
+        return;
+      }
+
+      const token = (localStorage.getItem(STORAGE_KEYS.ghToken) || '').trim();
+      if (!token) {
+        document.getElementById('githubSettingsBox').style.display = 'block';
+        showInlineAlert('onlineStatusAlert', 'warn', '⚠️ يرجى إدخال رمز GitHub Token في الإعدادات أعلاه مرة واحدة فقط.');
+        return;
+      }
+
+      const days = 5;
+      const nowIso = new Date().toISOString();
+
+      setOnlineButtonsDisabled(true);
+      showInlineAlert('onlineStatusAlert', 'info', actionType === 'extend' ? '⏳ جاري التمديد أونلاين (5 أيام)...' : '⏳ جاري التفعيل الدائم أونلاين...');
+
+      try {
+        const fetched = await fetchLicensesFromGithub(info, token);
+        const data = fetched.data;
+
+        const normalizedActivated = Array.from(new Set(
+          (Array.isArray(data.activated) ? data.activated : [])
+            .map(x => String(x || '').trim().toUpperCase())
+            .filter(Boolean)
+        ));
+
+        const existingEntry = data.devices[deviceId] || data.devices[deviceId.toLowerCase()] || null;
+        if (data.devices[deviceId.toLowerCase()] && deviceId.toLowerCase() !== deviceId) {
+          delete data.devices[deviceId.toLowerCase()];
+        }
+
+        const note = (existingEntry && existingEntry.note) || ('عميل ' + info.name);
+        let commitMsg = '';
+
+        if (actionType === 'active') {
+          if (!normalizedActivated.includes(deviceId)) {
+            normalizedActivated.push(deviceId);
+          }
+          data.activated = normalizedActivated;
+          data.devices[deviceId] = {
+            status: 'active',
+            note,
+            activatedAt: (existingEntry && existingEntry.activatedAt) || nowIso,
+            updatedAt: nowIso
+          };
+          commitMsg = `Activate ${deviceId} (${info.codeName || info.repo})`;
+        } else {
+          data.activated = normalizedActivated.filter(id => id !== deviceId);
+          data.devices[deviceId] = {
+            status: 'extend',
+            days: days,
+            extendId: `ext_${Date.now()}`,
+            note,
+            updatedAt: nowIso
+          };
+          commitMsg = `Extend ${deviceId} by ${days} days (${info.codeName || info.repo})`;
+        }
+
+        data.program = info.codeName || info.repo;
+        data.updatedAt = nowIso;
+
+        await saveLicensesToGithub(info, token, data, fetched.sha, commitMsg);
+
+        showOnlineResultCard(actionType, info, deviceId, days);
+        showInlineAlert(
+          'onlineStatusAlert',
+          'ok',
+          actionType === 'extend'
+            ? '✅ تم التمديد أونلاين لمدة 5 أيام بنجاح!'
+            : '✅ تم التفعيل الدائم أونلاين بنجاح!'
+        );
+      } catch (err) {
+        showInlineAlert('onlineStatusAlert', 'err', `❌ تعذر التنفيذ أونلاين: ${err.message}`);
+      } finally {
+        setOnlineButtonsDisabled(false);
+      }
+    }
+
+    function showOnlineResultCard(actionType, info, deviceId, days) {
+      const resultBox = document.getElementById('resultBox');
+      resultBox.classList.remove('ext-mode', 'online-mode');
+
+      const backupPermCode = computePermanentCode(deviceId, info);
+      const backupExtCode = 'EXT5-' + sha256(utf8Encode(deviceId + info.salt + '_EXT5')).substring(0, 8).toUpperCase();
+
+      if (actionType === 'active') {
+        resultBox.classList.add('online-mode');
+        document.getElementById('resultTitle').textContent = '☁️ تم التفعيل الدائم أونلاين بنجاح (+ كود احتياطي):';
+        document.getElementById('generatedCode').textContent = backupPermCode;
+        document.getElementById('promoPreview').textContent = `حياكم الله، تم تفعيل النسخة الدائمة لبرنامج (${info.name}) أونلاين لجهازكم (${deviceId}) بنجاح ✅
+
+🌐 *للتفعيل الفوري أونلاين:*
+افتح البرنامج واضغط على (تحقق من التفعيل أونلاين) أو أعد تشغيل البرنامج وسيتم التفعيل تلقائياً.
+
+🔑 *كود التفعيل الاحتياطي (في حال عدم توفر إنترنت):* ${backupPermCode}
+
+نسعد بخدمتكم دائماً.`;
+      } else {
+        resultBox.classList.add('ext-mode');
+        document.getElementById('resultTitle').textContent = `☁️ تم التمديد أونلاين (${days} أيام) بنجاح (+ كود احتياطي):`;
+        document.getElementById('generatedCode').textContent = backupExtCode;
+        document.getElementById('promoPreview').textContent = `⏳ *تم تمديد الفترة التجريبية أونلاين (${days} أيام)* ⏳
+
+📌 *البرنامج:* ${info.name}
+💻 *رمز الجهاز:* ${deviceId}
+
+🌐 افتح البرنامج واضغط على (تحقق من التفعيل أونلاين) أو أعد تشغيله لتفعيل التمديد تلقائياً.
+🔑 *كود التمديد الاحتياطي (أوفلاين):* ${backupExtCode}
+
+🌟 *نسعد بخدمتكم دائماً!*`;
+      }
+
+      resultBox.style.display = 'block';
+      document.getElementById('manualCopyBox').style.display = 'none';
+      document.getElementById('toastMsg').style.display = 'none';
+    }
+
+    // ================= أدوات النسخ =================
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    function selectElementText(el) {
+      if (!el || !window.getSelection) return;
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+
+    function fallbackExec(text) {
+      const area = document.getElementById('manualCopyArea');
+      area.parentElement.style.display = 'block';
+      area.removeAttribute('readonly');
+      area.value = text;
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, text.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (err) { ok = false; }
+      return ok;
+    }
+
+    function copyTextFallback(text, msg, targetEl) {
+      const box = document.getElementById('manualCopyBox');
+      const area = document.getElementById('manualCopyArea');
+      area.value = text;
+
+      if (fallbackExec(text)) {
+        box.style.display = 'none';
+        showToast(msg);
+        return;
+      }
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          box.style.display = 'none';
+          showToast(msg);
+        }).catch(() => {
+          box.style.display = 'block';
+          area.value = text;
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, area.value.length);
+          if (targetEl) selectElementText(targetEl);
+          showToast('تم تحديد النص — اضغط (نسخ) مباشرة');
+        });
+      } else {
+        box.style.display = 'block';
+        area.value = text;
+        area.focus();
+        area.select();
+        area.setSelectionRange(0, area.value.length);
+        if (targetEl) selectElementText(targetEl);
+        showToast('تم تحديد النص — اضغط (نسخ) مباشرة');
+      }
+    }
+
+    function copyCodeOnly() {
+      const codeEl = document.getElementById('generatedCode');
+      copyTextFallback(codeEl.textContent, '✅ تم نسخ الكود فقط بنجاح', codeEl);
+    }
+
+    function copyFullReply() {
+      const msgEl = document.getElementById('promoPreview');
+      copyTextFallback(msgEl.textContent, '✅ تم نسخ الرسالة للعميل بنجاح', msgEl);
+    }
+  </script>
+</body>
+</html>

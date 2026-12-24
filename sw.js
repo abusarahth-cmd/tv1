@@ -1,14 +1,14 @@
 /* ==========================================================
-   Service Worker — التفعيل الشامل (v1.2.0)
-   استراتيجية Network-First مع تجاوز كاش المتصفح للتحديث الفوري + العمل أوفلاين
+   Service Worker — التفعيل الشامل (v1.2.1)
+   استراتيجية Network-First آمنة ومتوافقة مع Safari و Chrome
    ========================================================== */
 
-const CACHE_NAME = 'shamel-activation-v1.2.0';
+const CACHE_NAME = 'shamel-activation-v1.2.1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.2.0',
-  './app.js?v=1.2.0',
+  './styles.css?v=1.2.1',
+  './app.js?v=1.2.1',
   './manifest.json',
   './programs.json',
   './version.json',
@@ -24,14 +24,14 @@ self.addEventListener('install', (event) => {
     caches.open(CACHE_NAME).then((cache) =>
       Promise.all(
         CORE_ASSETS.map((asset) =>
-          fetch(asset, { cache: 'reload' })
+          fetch(asset, { cache: 'no-store' })
             .then((res) => {
               if (res && res.ok) return cache.put(asset, res);
             })
             .catch(() => {})
         )
       )
-    ).then(() => self.skipWaiting())
+    )
   );
 });
 
@@ -60,18 +60,19 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // استراتيجية Network-First مع تجاوز كاش HTTP للمتصفح حتى تصل التحديثات فوراً
+  // استراتيجية Network-First باستخدام req.url (تتجنب خطأ navigate RequestInit في Safari/Chrome)
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req, { cache: 'no-cache' })
+      fetch(req.url, { cache: 'no-store' })
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
-            const copy = networkRes.clone();
+            const copy1 = networkRes.clone();
+            const copy2 = networkRes.clone();
             const cleanUrl = new URL(req.url);
             cleanUrl.search = '';
             caches.open(CACHE_NAME).then((cache) => {
-              cache.put(req.url, copy.clone());
-              cache.put(cleanUrl.href, copy);
+              cache.put(req.url, copy1);
+              cache.put(cleanUrl.href, copy2);
             });
           }
           return networkRes;

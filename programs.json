@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T00:16:00+03:00",
+  "updatedAt": "2026-12-24T20:20:00+03:00",
   "programs": [
     {
       "id": "amlakblus",
@@ -194,14 +194,15 @@
       "category": "توجيه وتقارير"
     },
     {
-      "id": "halaqat",
-      "name": "كتاتيب — إدارة حلقات التحفيظ",
-      "codeName": "halaqat",
-      "salt": "ALTHAWWAB_KATATEEB_2026_PRO",
-      "prefix": "KTB-",
-      "repo": "halaqat",
+      "id": "qamah",
+      "name": "الصعود للقمة",
+      "codeName": "qamah",
+      "salt": "ALTHAWWAB_QAMAH_2026_PRO",
+      "prefix": "SCH-",
+      "altPrefixes": ["QMH-"],
+      "repo": "qamah",
       "algo": "sha256",
-      "category": "حلقات"
+      "category": "مدرسي"
     }
   ]
 }

@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -45,7 +45,7 @@ const DEFAULT_PROGRAMS = [
   { id: 'wakeelkas', name: 'الوكيل برو', codeName: 'wakeelkas', salt: 'ALTHAWWAB_WAKEEL11_2026_PRO', prefix: 'SCH-', repo: 'wakeelkas', algo: 'sha256', category: 'مدرسي' },
   { id: 'atharonlin', name: 'قياس الأثر — التوجيه الطلابي', codeName: 'atharonlin', salt: 'ALTHAWWAB_GUIDANCE_2026_PRO_KEY', prefix: 'SR-', repo: 'atharonlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'taqreronlin', name: 'منشئ التقارير الرسمية الذكي', codeName: 'taqreronlin', salt: 'ALTHAWWAB_ADMIN_2026_PRO_KEY', prefix: 'SR-', repo: 'taqareronlin', algo: 'sr-act', category: 'توجيه وتقارير' },
-  { id: 'halaqat', name: 'كتاتيب — إدارة حلقات التحفيظ', codeName: 'halaqat', salt: 'ALTHAWWAB_KATATEEB_2026_PRO', prefix: 'KTB-', repo: 'halaqat', algo: 'sha256', category: 'حلقات' }
+  { id: 'qamah', name: 'الصعود للقمة', codeName: 'qamah', salt: 'ALTHAWWAB_QAMAH_2026_PRO', prefix: 'SCH-', altPrefixes: ['QMH-'], repo: 'qamah', algo: 'sha256', category: 'مدرسي' }
 ];
 
 // ================= حالة التطبيق =================
@@ -241,7 +241,9 @@ function extractDeviceIdFromText(raw) {
   if (!raw) return '';
   const upper = String(raw).toUpperCase();
   const knownPrefixes = Array.from(new Set(
-    state.programs.map(p => (p.prefix || '').toUpperCase()).filter(Boolean)
+    state.programs.flatMap(p => [p.prefix, ...(Array.isArray(p.altPrefixes) ? p.altPrefixes : [])])
+      .map(x => String(x || '').toUpperCase())
+      .filter(Boolean)
   ));
   for (const pref of knownPrefixes) {
     const escaped = pref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -266,12 +268,16 @@ function cleanTypingDeviceId(raw) {
 // ================= إدارة البرامج =================
 function normalizeProgram(p, idx) {
   const codeName = String(p.codeName || p.id || `prog_${idx}`).trim();
+  const altPrefixes = Array.isArray(p.altPrefixes)
+    ? p.altPrefixes.map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
+    : [];
   return {
     id: String(p.id || codeName).trim(),
     name: String(p.name || codeName).trim(),
     codeName,
     salt: String(p.salt || '').trim(),
     prefix: String(p.prefix || 'SCH-').trim().toUpperCase(),
+    altPrefixes,
     repo: String(p.repo || codeName).trim(),
     algo: p.algo === 'sr-act' ? 'sr-act' : 'sha256',
     category: String(p.category || 'مدرسي').trim(),
@@ -286,7 +292,7 @@ function loadInitialPrograms() {
   } else {
     state.programs = DEFAULT_PROGRAMS.map(normalizeProgram);
   }
-  state.favorites = safeJsonGet(STORAGE_KEYS.favorites, ['amlakblus', 'halaqat']);
+  state.favorites = safeJsonGet(STORAGE_KEYS.favorites, ['amlakblus', 'qamah']);
   state.recents = safeJsonGet(STORAGE_KEYS.recents, []);
   state.history = safeJsonGet(STORAGE_KEYS.history, []);
 
@@ -357,13 +363,18 @@ function toggleFavorite(progId) {
   renderProgramsDirectory();
 }
 
+function programAllPrefixes(p) {
+  return [p.prefix, ...(Array.isArray(p.altPrefixes) ? p.altPrefixes : [])].filter(Boolean);
+}
+
 function autoDetectProgramForDeviceId(deviceId) {
   hideInlineAlert('autoDetectAlert');
   if (!deviceId || deviceId.length < 4) return;
-  const matching = state.programs.filter(p => deviceId.startsWith(p.prefix));
+  const matching = state.programs.filter(p => programAllPrefixes(p).some(pref => deviceId.startsWith(pref)));
   if (matching.length === 1 && matching[0].id !== state.selectedProgramId) {
     selectProgram(matching[0].id, { keepDevice: true, closePicker: true });
-    showInlineAlert('autoDetectAlert', 'info', `✨ تم اختيار برنامج «${matching[0].name}» تلقائياً بناءً على بادئة الجهاز (${matching[0].prefix}).`);
+    const matchedPref = programAllPrefixes(matching[0]).find(pref => deviceId.startsWith(pref)) || matching[0].prefix;
+    showInlineAlert('autoDetectAlert', 'info', `✨ تم اختيار برنامج «${matching[0].name}» تلقائياً بناءً على البادئة (${matchedPref}).`);
   }
 }
 
@@ -374,13 +385,14 @@ function updatePrefixWarning() {
     hideInlineAlert('prefixWarning');
     return;
   }
-  const allPrefixes = Array.from(new Set(state.programs.map(p => p.prefix).filter(Boolean)));
+  const allPrefixes = Array.from(new Set(state.programs.flatMap(programAllPrefixes)));
   const detectedPrefix = allPrefixes.find(pref => val.startsWith(pref)) || '';
-  if (detectedPrefix && detectedPrefix !== info.prefix) {
+  const allowedForCurrent = programAllPrefixes(info);
+  if (detectedPrefix && !allowedForCurrent.includes(detectedPrefix)) {
     showInlineAlert(
       'prefixWarning',
       'warn',
-      `⚠️ تنبيه: البرنامج المختار يستخدم بادئة ${info.prefix} وليس ${detectedPrefix} — تأكد من اختيار البرنامج الصحيح.`
+      `⚠️ تنبيه: البرنامج المختار يستخدم بادئة ${allowedForCurrent.join(' أو ')} وليس ${detectedPrefix} — تأكد من اختيار البرنامج الصحيح.`
     );
   } else {
     hideInlineAlert('prefixWarning');
@@ -1519,6 +1531,10 @@ async function syncProgramsAndVersion(manual = false) {
   if (latestPrograms) {
     const prevCount = state.programs.length;
     state.programs = latestPrograms;
+    if (!state.programs.some(p => p.id === state.selectedProgramId) && state.programs.length) {
+      state.selectedProgramId = state.programs[0].id;
+      safeSet(STORAGE_KEYS.selectedProg, state.selectedProgramId);
+    }
     safeSet(STORAGE_KEYS.programsCache, JSON.stringify(state.programs));
     const syncIso = new Date().toISOString();
     safeSet(STORAGE_KEYS.programsLastSync, syncIso);

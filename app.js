@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.0.1';
+const APP_VERSION = '1.1.0';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -57,6 +57,11 @@ const state = {
   favorites: [],
   recents: [],
   history: [],
+  historyTab: 'server',
+  serverClients: [],
+  serverClientsProgramId: '',
+  serverClientsFilter: 'all',
+  serverClientsUpdatedAt: '',
   currentResult: null,
   isEditingMessage: false,
   deferredInstallPrompt: null,
@@ -617,11 +622,10 @@ ${code}
 // ================= التفعيل والفحص المباشر أونلاين (GitHub API) =================
 async function fetchLicensesFromGithub(info, token) {
   const apiUrl = `https://api.github.com/repos/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}/contents/licenses.json?ref=${encodeURIComponent(info.branch)}&t=${Date.now()}`;
+  const headers = { 'Accept': 'application/vnd.github+json' };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
   const res = await fetch(apiUrl, {
-    headers: {
-      'Authorization': 'Bearer ' + token,
-      'Accept': 'application/vnd.github+json'
-    },
+    headers,
     cache: 'no-store'
   });
   if (res.status === 404) {
@@ -1052,6 +1056,331 @@ function renderHistory() {
   });
 }
 
+// ================= عملاء السيرفر المتزامنين من licenses.json =================
+function switchHistoryTab(tab) {
+  state.historyTab = tab === 'local' ? 'local' : 'server';
+  const tabSrv = document.getElementById('tabHistoryServer');
+  const tabLoc = document.getElementById('tabHistoryLocal');
+  const panelSrv = document.getElementById('historyServerPanel');
+  const panelLoc = document.getElementById('historyLocalPanel');
+
+  if (state.historyTab === 'server') {
+    tabSrv.className = 'seg-btn active-online';
+    tabSrv.setAttribute('aria-selected', 'true');
+    tabLoc.className = 'seg-btn';
+    tabLoc.setAttribute('aria-selected', 'false');
+    panelSrv.classList.remove('hidden');
+    panelLoc.classList.add('hidden');
+  } else {
+    tabLoc.className = 'seg-btn active-offline';
+    tabLoc.setAttribute('aria-selected', 'true');
+    tabSrv.className = 'seg-btn';
+    tabSrv.setAttribute('aria-selected', 'false');
+    panelLoc.classList.remove('hidden');
+    panelSrv.classList.add('hidden');
+  }
+}
+
+function populateServerProgramSelect() {
+  const select = document.getElementById('serverProgramSelect');
+  if (!select) return;
+  const prevVal = select.value || state.serverClientsProgramId || state.selectedProgramId;
+  select.innerHTML = state.programs.map(p =>
+    `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.repo)})</option>`
+  ).join('');
+
+  if (prevVal && state.programs.some(p => p.id === prevVal)) {
+    select.value = prevVal;
+  } else if (state.programs.length) {
+    select.value = state.programs[0].id;
+  }
+}
+
+function getServerSelectedProgramInfo() {
+  const select = document.getElementById('serverProgramSelect');
+  const id = (select && select.value) || state.selectedProgramId;
+  const prog = state.programs.find(p => p.id === id) || state.programs[0];
+  const cfg = getGithubConfig();
+  return { ...prog, owner: cfg.owner, branch: cfg.branch };
+}
+
+async function fetchServerClients() {
+  if (!navigator.onLine) {
+    showInlineAlert('serverClientsAlert', 'warn', '⚠️ لا يوجد اتصال بالإنترنت لجلب قائمة السيرفر.');
+    return;
+  }
+
+  const info = getServerSelectedProgramInfo();
+  if (!info) return;
+
+  const { token } = getGithubConfig();
+  const btn = document.getElementById('btnFetchServerClients');
+  btn.disabled = true;
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري جلب العملاء المفعّلين لبرنامج «${info.name}» من مستودع (${info.repo})...`);
+
+  try {
+    const fetched = await fetchLicensesFromGithub(info, token);
+    const data = fetched.data || {};
+    const activatedSet = new Set(
+      (Array.isArray(data.activated) ? data.activated : [])
+        .map(x => String(x || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+    const devicesMap = (data.devices && typeof data.devices === 'object') ? data.devices : {};
+
+    const mergedMap = new Map();
+
+    // 1) الأجهزة المسجلة في devices{}
+    for (const [rawId, entry] of Object.entries(devicesMap)) {
+      const id = String(rawId || '').trim().toUpperCase();
+      if (!id) continue;
+      const e = (entry && typeof entry === 'object') ? entry : {};
+      const isActive = activatedSet.has(id) || e.status === 'active';
+      const status = isActive ? 'active' : (e.status === 'extend' ? 'extend' : 'active');
+      mergedMap.set(id, {
+        deviceId: id,
+        status,
+        days: e.days || 5,
+        note: String(e.note || '').trim(),
+        activatedAt: e.activatedAt || '',
+        updatedAt: e.updatedAt || e.activatedAt || ''
+      });
+    }
+
+    // 2) الأجهزة الموجودة في activated[] فقط ولم تُسجل في devices{}
+    for (const id of activatedSet) {
+      if (!mergedMap.has(id)) {
+        mergedMap.set(id, {
+          deviceId: id,
+          status: 'active',
+          days: 0,
+          note: '',
+          activatedAt: '',
+          updatedAt: ''
+        });
+      }
+    }
+
+    const list = Array.from(mergedMap.values()).sort((a, b) => {
+      const ta = Date.parse(a.updatedAt || a.activatedAt || '') || 0;
+      const tb = Date.parse(b.updatedAt || b.activatedAt || '') || 0;
+      return tb - ta;
+    });
+
+    state.serverClients = list;
+    state.serverClientsProgramId = info.id;
+    state.serverClientsUpdatedAt = data.updatedAt || '';
+
+    const activeCount = list.filter(x => x.status === 'active').length;
+    const extendCount = list.filter(x => x.status === 'extend').length;
+
+    document.getElementById('statTotal').textContent = list.length;
+    document.getElementById('statActive').textContent = activeCount;
+    document.getElementById('statExtend').textContent = extendCount;
+    document.getElementById('serverStatsStrip').classList.remove('hidden');
+    document.getElementById('serverFilterRow').classList.toggle('hidden', list.length === 0);
+
+    const lastUpd = data.updatedAt ? ` • آخر تحديث: ${formatDateTime(data.updatedAt)}` : '';
+    showInlineAlert('serverClientsAlert', 'ok', `✅ تم جلب ${list.length} عميل من مستودع (${info.repo})${lastUpd}`);
+    renderServerClientsList();
+  } catch (err) {
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر جلب القائمة: ${err.message}${!token ? ' — تأكد من ضبط رمز GitHub Token في الإعدادات إذا كان المستودع خاصاً.' : ''}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function buildServerClientMessage(item, info, backupCode) {
+  if (item.status === 'extend') {
+    return `⏳ *تم تمديد الفترة التجريبية أونلاين (${item.days || 5} أيام)* ⏳
+
+📌 *البرنامج:* ${info.name}
+💻 *رمز الجهاز:* ${item.deviceId}
+
+🌐 افتح البرنامج واضغط على (تحقق من التفعيل أونلاين) أو أعد تشغيله لتفعيل التمديد تلقائياً.
+🔑 *كود التمديد الاحتياطي (أوفلاين):* ${backupCode}
+
+🌟 *نسعد بخدمتكم دائماً!*`;
+  }
+  return `حياكم الله، تم تفعيل النسخة الدائمة لبرنامج (${info.name}) أونلاين لجهازكم (${item.deviceId}) بنجاح ✅
+
+🌐 *للتفعيل الفوري أونلاين:*
+افتح البرنامج واضغط على (تحقق من التفعيل أونلاين) أو أعد تشغيل البرنامج وسيتم التفعيل تلقائياً.
+
+🔑 *كود التفعيل الاحتياطي (في حال عدم توفر إنترنت):* ${backupCode}
+
+نسعد بخدمتكم دائماً.`;
+}
+
+function renderServerClientsList() {
+  const container = document.getElementById('serverClientsList');
+  const info = state.programs.find(p => p.id === state.serverClientsProgramId) || getServerSelectedProgramInfo();
+  const query = (document.getElementById('serverClientsSearch').value || '').trim().toLowerCase();
+
+  const filtered = state.serverClients.filter(item => {
+    if (state.serverClientsFilter !== 'all' && item.status !== state.serverClientsFilter) return false;
+    if (!query) return true;
+    return (
+      item.deviceId.toLowerCase().includes(query) ||
+      (item.note || '').toLowerCase().includes(query)
+    );
+  });
+
+  if (!state.serverClients.length) {
+    container.innerHTML = `<div class="empty-result"><div class="empty-ico">📭</div><h3>لا يوجد عملاء مفعّلون أونلاين في هذا البرنامج بعد</h3><p>أي عميل يتم تفعيله أو تمديده أونلاين لبرنامج «${escapeHtml(info ? info.name : '')}» سيظهر هنا تلقائياً.</p></div>`;
+    return;
+  }
+
+  if (!filtered.length) {
+    container.innerHTML = `<div class="inline-alert info">لا توجد نتائج مطابقة للبحث الحالي.</div>`;
+    return;
+  }
+
+  container.innerHTML = filtered.map(item => {
+    const isExt = item.status === 'extend';
+    const backupCode = isExt ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
+    const badgeText = isExt ? `⏳ تمديد (${item.days || 5} أيام)` : '✅ مفعّل دائم';
+    const dateLabel = item.updatedAt ? formatDateTime(item.updatedAt) : (item.activatedAt ? formatDateTime(item.activatedAt) : 'سجل قديم');
+    const displayName = item.note || 'عميل بدون اسم';
+
+    return `
+      <div class="history-card">
+        <div class="hc-top">
+          <div class="hc-title">👤 ${escapeHtml(displayName)}</div>
+          <span class="srv-status-badge ${isExt ? 'extend' : 'active'}">${badgeText}</span>
+        </div>
+        <div class="hc-time">${escapeHtml(info.name)} • ${escapeHtml(dateLabel)}</div>
+        <div class="hc-codes">
+          <span class="hc-pill">${escapeHtml(item.deviceId)}</span>
+          <span class="hc-pill code">${escapeHtml(backupCode)}</span>
+        </div>
+        <div class="hc-actions">
+          <button type="button" class="btn btn-slate btn-sm" data-srv-copy="${escapeHtml(item.deviceId)}">📋 الكود</button>
+          <button type="button" class="btn btn-whatsapp btn-sm" data-srv-wa="${escapeHtml(item.deviceId)}">💬 واتساب</button>
+          <button type="button" class="btn btn-soft btn-sm" data-srv-rename="${escapeHtml(item.deviceId)}">✏️ الاسم</button>
+          ${isExt ? `<button type="button" class="btn btn-online btn-sm" data-srv-upgrade="${escapeHtml(item.deviceId)}">☁️ تفعيل دائم</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-srv-open="${escapeHtml(item.deviceId)}">🔁 فتح</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const findItem = devId => state.serverClients.find(x => x.deviceId === devId);
+
+  container.querySelectorAll('[data-srv-copy]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = findItem(btn.getAttribute('data-srv-copy'));
+      if (!item) return;
+      const code = item.status === 'extend' ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
+      copyTextReliable(code, '✅ تم نسخ الكود الاحتياطي');
+    });
+  });
+
+  container.querySelectorAll('[data-srv-wa]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = findItem(btn.getAttribute('data-srv-wa'));
+      if (!item) return;
+      const code = item.status === 'extend' ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
+      openWhatsAppWithMessage(buildServerClientMessage(item, info, code));
+    });
+  });
+
+  container.querySelectorAll('[data-srv-rename]').forEach(btn => {
+    btn.addEventListener('click', () => renameServerClient(btn.getAttribute('data-srv-rename')));
+  });
+
+  container.querySelectorAll('[data-srv-upgrade]').forEach(btn => {
+    btn.addEventListener('click', () => upgradeServerClientToPermanent(btn.getAttribute('data-srv-upgrade')));
+  });
+
+  container.querySelectorAll('[data-srv-open]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = findItem(btn.getAttribute('data-srv-open'));
+      if (!item) return;
+      selectProgram(info.id, { keepDevice: true });
+      document.getElementById('deviceId').value = item.deviceId;
+      document.getElementById('clientNote').value = item.note || '';
+      document.getElementById('btnClearDevice').classList.remove('hidden');
+      switchView('activate');
+      showToast('تم تحميل العميل في شاشة التفعيل');
+    });
+  });
+}
+
+async function renameServerClient(deviceId) {
+  const item = state.serverClients.find(x => x.deviceId === deviceId);
+  if (!item) return;
+  const { token } = getGithubConfig();
+  if (!token) {
+    showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً للتعديل');
+    return;
+  }
+  const newName = prompt(`أدخل اسم العميل / المدرسة للجهاز (${deviceId}):`, item.note || '');
+  if (newName === null) return;
+  const cleanName = newName.trim();
+
+  const info = getServerSelectedProgramInfo();
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري تحديث اسم العميل (${deviceId}) على السيرفر...`);
+  try {
+    const fetched = await fetchLicensesFromGithub(info, token);
+    const data = fetched.data;
+    const nowIso = new Date().toISOString();
+    const existing = data.devices[deviceId] || { status: item.status || 'active' };
+    data.devices[deviceId] = {
+      ...existing,
+      status: existing.status || item.status || 'active',
+      note: cleanName || ('عميل ' + info.name),
+      updatedAt: nowIso
+    };
+    data.updatedAt = nowIso;
+
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Update note for ${deviceId} (${info.codeName || info.repo})`);
+    item.note = data.devices[deviceId].note;
+    item.updatedAt = nowIso;
+    renderServerClientsList();
+    showInlineAlert('serverClientsAlert', 'ok', `✅ تم حفظ اسم العميل «${item.note}» على السيرفر بنجاح!`);
+  } catch (err) {
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر حفظ الاسم: ${err.message}`);
+  }
+}
+
+async function upgradeServerClientToPermanent(deviceId) {
+  const item = state.serverClients.find(x => x.deviceId === deviceId);
+  if (!item) return;
+  const { token } = getGithubConfig();
+  if (!token) {
+    showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً');
+    return;
+  }
+  if (!confirm(`هل تريد ترقية الجهاز (${deviceId}) إلى «تفعيل دائم أونلاين»؟`)) return;
+
+  const info = getServerSelectedProgramInfo();
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري ترقية (${deviceId}) إلى تفعيل دائم...`);
+  try {
+    const fetched = await fetchLicensesFromGithub(info, token);
+    const data = fetched.data;
+    const nowIso = new Date().toISOString();
+    const activated = Array.from(new Set(
+      (Array.isArray(data.activated) ? data.activated : []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
+    ));
+    if (!activated.includes(deviceId)) activated.push(deviceId);
+    data.activated = activated;
+    data.devices[deviceId] = {
+      status: 'active',
+      note: item.note || ('عميل ' + info.name),
+      activatedAt: nowIso,
+      updatedAt: nowIso
+    };
+    data.updatedAt = nowIso;
+
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Upgrade ${deviceId} to permanent (${info.codeName || info.repo})`);
+    showToast('✅ تمت الترقية إلى تفعيل دائم بنجاح!');
+    await fetchServerClients();
+  } catch (err) {
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذرت الترقية: ${err.message}`);
+  }
+}
+
 // ================= المزامنة السحابية للبرامج والتحديث التلقائي =================
 async function syncProgramsAndVersion(manual = false) {
   if (!navigator.onLine) {
@@ -1098,6 +1427,7 @@ async function syncProgramsAndVersion(manual = false) {
     renderCategoryPills();
     renderProgramPickerList();
     renderProgramsDirectory();
+    populateServerProgramSelect();
 
     if (manual) {
       showToast(`✅ تم تحديث قائمة البرامج (${state.programs.length} برنامجاً)`);
@@ -1159,6 +1489,7 @@ async function saveNewProgram(pushToGithub) {
     renderProgramsDirectory();
     renderCategoryPills();
     renderProgramPickerList();
+    populateServerProgramSelect();
     showInlineAlert('addProgramAlert', 'ok', `✅ تمت إضافة «${newProg.name}» محلياً على هذا الجهاز.`);
     document.getElementById('addProgramForm').reset();
     return;
@@ -1222,6 +1553,7 @@ async function saveNewProgram(pushToGithub) {
     renderProgramsDirectory();
     renderCategoryPills();
     renderProgramPickerList();
+    populateServerProgramSelect();
     document.getElementById('addProgramForm').reset();
     showInlineAlert('addProgramAlert', 'ok', `✅ تم حفظ «${newProg.name}» في المستودع بنجاح! سيظهر تلقائياً في جميع الجوالات والأجهزة.`);
   } catch (err) {
@@ -1477,8 +1809,8 @@ function initMainApp() {
   document.getElementById('ghBranchInput').value = cfg.branch;
   document.getElementById('ghAppRepoInput').value = cfg.appRepo;
 
-  document.getElementById('sidebarVersion').textContent = `الإصدار ${APP_RELEASE}.0`;
-  document.getElementById('topVersionBadge').textContent = `v${APP_RELEASE}.0`;
+  document.getElementById('sidebarVersion').textContent = `الإصدار ${APP_VERSION}`;
+  document.getElementById('topVersionBadge').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsAppVersion').textContent = `الإصدار ${APP_RELEASE} (v${APP_VERSION})`;
 
   const lastSync = safeGet(STORAGE_KEYS.programsLastSync, '');
@@ -1491,7 +1823,9 @@ function initMainApp() {
   renderCategoryPills();
   renderProgramPickerList();
   renderProgramsDirectory();
+  populateServerProgramSelect();
   renderHistory();
+  switchHistoryTab('server');
   switchMode(safeGet(STORAGE_KEYS.mode, 'online'));
 
   if (!mainInitialized) {
@@ -1526,7 +1860,16 @@ function bindEvents() {
 
   // التنقل بين الصفحات
   document.querySelectorAll('[data-view]').forEach(btn => {
-    btn.addEventListener('click', () => switchView(btn.getAttribute('data-view')));
+    btn.addEventListener('click', () => {
+      const v = btn.getAttribute('data-view');
+      switchView(v);
+      if (v === 'history') {
+        populateServerProgramSelect();
+        if (state.historyTab === 'server' && state.serverClients.length === 0 && navigator.onLine) {
+          fetchServerClients();
+        }
+      }
+    });
   });
 
   // تبديل المظهر والقفل والتحديث
@@ -1674,7 +2017,25 @@ function bindEvents() {
     }
   });
 
-  // السجل
+  // السجل (السيرفر والمحلي)
+  document.getElementById('tabHistoryServer').addEventListener('click', () => switchHistoryTab('server'));
+  document.getElementById('tabHistoryLocal').addEventListener('click', () => switchHistoryTab('local'));
+  document.getElementById('btnFetchServerClients').addEventListener('click', fetchServerClients);
+  document.getElementById('serverProgramSelect').addEventListener('change', () => {
+    state.serverClientsFilter = 'all';
+    document.querySelectorAll('[data-srv-filter]').forEach(b => b.classList.toggle('active', b.getAttribute('data-srv-filter') === 'all'));
+    document.getElementById('serverClientsSearch').value = '';
+    fetchServerClients();
+  });
+  document.getElementById('serverClientsSearch').addEventListener('input', renderServerClientsList);
+  document.querySelectorAll('[data-srv-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.serverClientsFilter = btn.getAttribute('data-srv-filter');
+      document.querySelectorAll('[data-srv-filter]').forEach(b => b.classList.toggle('active', b === btn));
+      renderServerClientsList();
+    });
+  });
+
   document.getElementById('historySearch').addEventListener('input', renderHistory);
   document.getElementById('btnClearHistory').addEventListener('click', () => {
     if (!state.history.length) return;

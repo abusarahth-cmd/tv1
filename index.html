@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0f172a">
   <meta name="color-scheme" content="dark light">
   <meta name="description" content="تطبيق التفعيل الشامل — تفعيل وتمديد منظومة البرامج أونلاين وأوفلاين على الجوال والكمبيوتر مع التحديث التلقائي">
@@ -373,23 +373,92 @@
           </div>
         </section>
 
-        <!-- ==================== 2. صفحة سجل التفعيلات ==================== -->
+        <!-- ==================== 2. صفحة سجل التفعيلات والعملاء ==================== -->
         <section class="view-section hidden" id="view-history">
           <div class="panel">
             <div class="panel-head">
               <div>
-                <h2>📋 سجل التفعيلات الأخيرة</h2>
-                <p>يُحفظ محلياً على جهازك لإعادة النسخ أو الإرسال بسرعة</p>
+                <h2>📋 سجل التفعيلات والعملاء</h2>
+                <p>عرض العملاء المفعّلين أونلاين من السيرفر (متزامن بين كل أجهزتك) أو السجل المحلي</p>
               </div>
-              <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearHistory">🗑️ مسح السجل</button>
             </div>
 
-            <div class="search-box mb-12">
-              <span class="search-ico">🔍</span>
-              <input type="search" id="historySearch" placeholder="ابحث برمز الجهاز أو اسم البرنامج أو العميل..." autocomplete="off" />
+            <!-- التبديل بين عملاء السيرفر والسجل المحلي -->
+            <div class="mode-segmented" role="tablist">
+              <button type="button" class="seg-btn active-online" id="tabHistoryServer" role="tab" aria-selected="true">
+                <span>☁️</span>
+                <span>عملاء السيرفر (متزامن)</span>
+              </button>
+              <button type="button" class="seg-btn" id="tabHistoryLocal" role="tab" aria-selected="false">
+                <span>📱</span>
+                <span>السجل المحلي</span>
+              </button>
             </div>
 
-            <div class="history-list" id="historyList"></div>
+            <!-- لوحة عملاء السيرفر من licenses.json -->
+            <div id="historyServerPanel">
+              <div class="server-toolbar">
+                <div class="server-select-wrap">
+                  <label for="serverProgramSelect" class="sub-label">اختر البرنامج لجلب عملائه المفعّلين:</label>
+                  <select id="serverProgramSelect"></select>
+                </div>
+                <button type="button" class="btn btn-online" id="btnFetchServerClients">
+                  🔄 جلب العملاء من السيرفر
+                </button>
+              </div>
+
+              <div class="inline-alert hidden" id="serverClientsAlert"></div>
+
+              <!-- ملخص الإحصائيات -->
+              <div class="stats-strip hidden" id="serverStatsStrip">
+                <div class="stat-box">
+                  <span class="stat-num" id="statTotal">0</span>
+                  <span class="stat-lbl">الإجمالي</span>
+                </div>
+                <div class="stat-box ok">
+                  <span class="stat-num" id="statActive">0</span>
+                  <span class="stat-lbl">مفعّل دائم</span>
+                </div>
+                <div class="stat-box warn">
+                  <span class="stat-num" id="statExtend">0</span>
+                  <span class="stat-lbl">تمديد</span>
+                </div>
+              </div>
+
+              <!-- البحث والفلترة في عملاء السيرفر -->
+              <div class="server-filter-row hidden" id="serverFilterRow">
+                <div class="search-box">
+                  <span class="search-ico">🔍</span>
+                  <input type="search" id="serverClientsSearch" placeholder="ابحث باسم العميل أو رمز الجهاز..." autocomplete="off" />
+                </div>
+                <div class="filter-pills" id="serverStatusPills">
+                  <button type="button" class="chip-btn active" data-srv-filter="all">الكل</button>
+                  <button type="button" class="chip-btn" data-srv-filter="active">✅ مفعّل دائم</button>
+                  <button type="button" class="chip-btn" data-srv-filter="extend">⏳ تمديد</button>
+                </div>
+              </div>
+
+              <div class="history-list" id="serverClientsList">
+                <div class="empty-result">
+                  <div class="empty-ico">☁️</div>
+                  <h3>عملاء السيرفر المفعّلين أونلاين</h3>
+                  <p>اختر أي برنامج أعلاه واضغط «🔄 جلب العملاء من السيرفر» لعرض كل الأجهزة والأسماء المفعّلة أونلاين من ملف <code>licenses.json</code>.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- لوحة السجل المحلي -->
+            <div id="historyLocalPanel" class="hidden">
+              <div class="local-history-bar">
+                <div class="search-box" style="flex:1;">
+                  <span class="search-ico">🔍</span>
+                  <input type="search" id="historySearch" placeholder="ابحث برمز الجهاز أو اسم البرنامج أو العميل..." autocomplete="off" />
+                </div>
+                <button type="button" class="btn btn-danger-soft btn-sm" id="btnClearHistory">🗑️ مسح</button>
+              </div>
+
+              <div class="history-list" id="historyList"></div>
+            </div>
           </div>
         </section>
 

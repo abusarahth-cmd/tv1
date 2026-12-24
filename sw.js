@@ -1,14 +1,14 @@
 /* ==========================================================
-   Service Worker — التفعيل الشامل (v1.1.1)
+   Service Worker — التفعيل الشامل (v1.2.0)
    استراتيجية Network-First مع تجاوز كاش المتصفح للتحديث الفوري + العمل أوفلاين
    ========================================================== */
 
-const CACHE_NAME = 'shamel-activation-v1.1.1';
+const CACHE_NAME = 'shamel-activation-v1.2.0';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.1.1',
-  './app.js?v=1.1.1',
+  './styles.css?v=1.2.0',
+  './app.js?v=1.2.0',
   './manifest.json',
   './programs.json',
   './version.json',

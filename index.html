@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 
   <title>التفعيل الشامل — منظومة البرامج (الإصدار 1)</title>
-  <link rel="stylesheet" href="./styles.css?v=1.1.1">
+  <link rel="stylesheet" href="./styles.css?v=1.2.0">
 </head>
 <body>
 
@@ -399,7 +399,7 @@
             <div id="historyServerPanel">
               <div class="server-toolbar">
                 <div class="server-select-wrap">
-                  <label for="serverProgramSelect" class="sub-label">اختر البرنامج لجلب عملائه المفعّلين:</label>
+                  <label for="serverProgramSelect" class="sub-label">نطاق العرض (جميع البرامج أو برنامج محدد):</label>
                   <select id="serverProgramSelect"></select>
                 </div>
                 <button type="button" class="btn btn-online" id="btnFetchServerClients">
@@ -429,7 +429,7 @@
               <div class="server-filter-row hidden" id="serverFilterRow">
                 <div class="search-box">
                   <span class="search-ico">🔍</span>
-                  <input type="search" id="serverClientsSearch" placeholder="ابحث باسم العميل أو رمز الجهاز..." autocomplete="off" />
+                  <input type="search" id="serverClientsSearch" placeholder="ابحث باسم العميل أو اسم البرنامج أو رمز الجهاز..." autocomplete="off" />
                 </div>
                 <div class="filter-pills" id="serverStatusPills">
                   <button type="button" class="chip-btn active" data-srv-filter="all">الكل</button>
@@ -669,6 +669,6 @@
   <!-- إشعار عائم Toast -->
   <div class="toast-floating" id="floatingToast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=1.1.1"></script>
+  <script src="./app.js?v=1.2.0"></script>
 </body>
 </html>

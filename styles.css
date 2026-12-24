@@ -1144,6 +1144,27 @@ input:focus, select:focus, textarea:focus {
   border: 1px solid rgba(245, 158, 11, 0.4);
 }
 
+.srv-prog-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.srv-prog-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--primary-bg);
+  color: var(--primary);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
 /* ================= السجل والبرامج والإعدادات ================= */
 .history-list {
   display: grid;

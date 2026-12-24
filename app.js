@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -59,7 +59,7 @@ const state = {
   history: [],
   historyTab: 'server',
   serverClients: [],
-  serverClientsProgramId: '',
+  serverClientsProgramId: '__ALL__',
   serverClientsFilter: 'all',
   serverClientsUpdatedAt: '',
   currentResult: null,
@@ -1084,24 +1084,95 @@ function switchHistoryTab(tab) {
 function populateServerProgramSelect() {
   const select = document.getElementById('serverProgramSelect');
   if (!select) return;
-  const prevVal = select.value || state.serverClientsProgramId || state.selectedProgramId;
-  select.innerHTML = state.programs.map(p =>
+  const prevVal = select.value || state.serverClientsProgramId || '__ALL__';
+  const allOpt = `<option value="__ALL__">🌐 جميع البرامج (${state.programs.length} برنامجاً — الكل)</option>`;
+  const progOpts = state.programs.map(p =>
     `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.repo)})</option>`
   ).join('');
+  select.innerHTML = allOpt + progOpts;
 
-  if (prevVal && state.programs.some(p => p.id === prevVal)) {
+  if (prevVal === '__ALL__' || state.programs.some(p => p.id === prevVal)) {
     select.value = prevVal;
-  } else if (state.programs.length) {
-    select.value = state.programs[0].id;
+  } else {
+    select.value = '__ALL__';
   }
 }
 
-function getServerSelectedProgramInfo() {
-  const select = document.getElementById('serverProgramSelect');
-  const id = (select && select.value) || state.selectedProgramId;
-  const prog = state.programs.find(p => p.id === id) || state.programs[0];
+function getProgramInfoById(programId) {
+  const prog = state.programs.find(p => p.id === programId) || state.programs[0];
   const cfg = getGithubConfig();
   return { ...prog, owner: cfg.owner, branch: cfg.branch };
+}
+
+async function fetchProgramLicensesSmart(info, token) {
+  if (token) {
+    return await fetchLicensesFromGithub(info, token);
+  }
+  // بدون Token نستخدم raw.githubusercontent لتجنب حد 60 طلب/ساعة من GitHub API عند جلب كل البرامج
+  const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(info.owner)}/${encodeURIComponent(info.repo)}/${encodeURIComponent(info.branch)}/licenses.json?t=${Date.now()}`;
+  const res = await fetch(rawUrl, { cache: 'no-store' });
+  if (res.status === 404) {
+    return { sha: null, data: { activated: [], devices: {} } };
+  }
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const parsed = await res.json();
+  return {
+    sha: null,
+    data: {
+      activated: Array.isArray(parsed && parsed.activated) ? parsed.activated : [],
+      devices: (parsed && parsed.devices && typeof parsed.devices === 'object') ? parsed.devices : {},
+      updatedAt: (parsed && parsed.updatedAt) || ''
+    }
+  };
+}
+
+function extractClientsFromLicenseData(data, progInfo) {
+  const activatedSet = new Set(
+    (Array.isArray(data.activated) ? data.activated : [])
+      .map(x => String(x || '').trim().toUpperCase())
+      .filter(Boolean)
+  );
+  const devicesMap = (data.devices && typeof data.devices === 'object') ? data.devices : {};
+  const mergedMap = new Map();
+
+  for (const [rawId, entry] of Object.entries(devicesMap)) {
+    const id = String(rawId || '').trim().toUpperCase();
+    if (!id) continue;
+    const e = (entry && typeof entry === 'object') ? entry : {};
+    const isActive = activatedSet.has(id) || e.status === 'active';
+    const status = isActive ? 'active' : (e.status === 'extend' ? 'extend' : 'active');
+    mergedMap.set(id, {
+      key: `${progInfo.id}::${id}`,
+      programId: progInfo.id,
+      programName: progInfo.name,
+      repo: progInfo.repo,
+      deviceId: id,
+      status,
+      days: e.days || 5,
+      note: String(e.note || '').trim(),
+      activatedAt: e.activatedAt || '',
+      updatedAt: e.updatedAt || e.activatedAt || ''
+    });
+  }
+
+  for (const id of activatedSet) {
+    if (!mergedMap.has(id)) {
+      mergedMap.set(id, {
+        key: `${progInfo.id}::${id}`,
+        programId: progInfo.id,
+        programName: progInfo.name,
+        repo: progInfo.repo,
+        deviceId: id,
+        status: 'active',
+        days: 0,
+        note: '',
+        activatedAt: '',
+        updatedAt: ''
+      });
+    }
+  }
+
+  return Array.from(mergedMap.values());
 }
 
 async function fetchServerClients() {
@@ -1110,81 +1181,104 @@ async function fetchServerClients() {
     return;
   }
 
-  const info = getServerSelectedProgramInfo();
-  if (!info) return;
-
-  const { token } = getGithubConfig();
+  const select = document.getElementById('serverProgramSelect');
+  const selectedVal = (select && select.value) || '__ALL__';
+  const { token, owner, branch } = getGithubConfig();
   const btn = document.getElementById('btnFetchServerClients');
   btn.disabled = true;
-  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري جلب العملاء المفعّلين لبرنامج «${info.name}» من مستودع (${info.repo})...`);
 
   try {
-    const fetched = await fetchLicensesFromGithub(info, token);
-    const data = fetched.data || {};
-    const activatedSet = new Set(
-      (Array.isArray(data.activated) ? data.activated : [])
-        .map(x => String(x || '').trim().toUpperCase())
-        .filter(Boolean)
-    );
-    const devicesMap = (data.devices && typeof data.devices === 'object') ? data.devices : {};
-
-    const mergedMap = new Map();
-
-    // 1) الأجهزة المسجلة في devices{}
-    for (const [rawId, entry] of Object.entries(devicesMap)) {
-      const id = String(rawId || '').trim().toUpperCase();
-      if (!id) continue;
-      const e = (entry && typeof entry === 'object') ? entry : {};
-      const isActive = activatedSet.has(id) || e.status === 'active';
-      const status = isActive ? 'active' : (e.status === 'extend' ? 'extend' : 'active');
-      mergedMap.set(id, {
-        deviceId: id,
-        status,
-        days: e.days || 5,
-        note: String(e.note || '').trim(),
-        activatedAt: e.activatedAt || '',
-        updatedAt: e.updatedAt || e.activatedAt || ''
-      });
-    }
-
-    // 2) الأجهزة الموجودة في activated[] فقط ولم تُسجل في devices{}
-    for (const id of activatedSet) {
-      if (!mergedMap.has(id)) {
-        mergedMap.set(id, {
-          deviceId: id,
-          status: 'active',
-          days: 0,
-          note: '',
-          activatedAt: '',
-          updatedAt: ''
-        });
+    let targets = [];
+    if (selectedVal === '__ALL__') {
+      // إزالة تكرار المستودعات المشتركة (مثل mojahonlin) حتى لا تتكرر نفس الأجهزة مرتين
+      const seenRepos = new Set();
+      for (const p of state.programs) {
+        const repoKey = (p.repo || '').trim().toLowerCase();
+        if (!repoKey || seenRepos.has(repoKey)) continue;
+        seenRepos.add(repoKey);
+        targets.push({ ...p, owner, branch });
       }
+    } else {
+      const one = getProgramInfoById(selectedVal);
+      if (one) targets = [one];
     }
 
-    const list = Array.from(mergedMap.values()).sort((a, b) => {
+    if (!targets.length) return;
+
+    const allClients = [];
+    let completed = 0;
+    let failedCount = 0;
+    let latestUpdatedTs = 0;
+    let latestUpdatedIso = '';
+
+    const updateProgress = () => {
+      if (selectedVal === '__ALL__') {
+        showInlineAlert('serverClientsAlert', 'info', `⏳ جاري جلب العملاء من جميع البرامج (${completed} / ${targets.length})...`);
+      } else {
+        showInlineAlert('serverClientsAlert', 'info', `⏳ جاري جلب عملاء «${targets[0].name}» من مستودع (${targets[0].repo})...`);
+      }
+    };
+    updateProgress();
+
+    // تنفيذ الجلب على دفعات متوازية (5 مستودعات معاً) لسرعة فائقة
+    const BATCH_SIZE = 5;
+    for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+      const batch = targets.slice(i, i + BATCH_SIZE);
+      await Promise.all(batch.map(async (progInfo) => {
+        try {
+          const fetched = await fetchProgramLicensesSmart(progInfo, token);
+          const data = fetched.data || {};
+          const items = extractClientsFromLicenseData(data, progInfo);
+          allClients.push(...items);
+          const ts = data.updatedAt ? Date.parse(data.updatedAt) || 0 : 0;
+          if (ts > latestUpdatedTs) {
+            latestUpdatedTs = ts;
+            latestUpdatedIso = data.updatedAt;
+          }
+        } catch (err) {
+          failedCount++;
+        } finally {
+          completed++;
+          if (selectedVal === '__ALL__') updateProgress();
+        }
+      }));
+    }
+
+    allClients.sort((a, b) => {
       const ta = Date.parse(a.updatedAt || a.activatedAt || '') || 0;
       const tb = Date.parse(b.updatedAt || b.activatedAt || '') || 0;
       return tb - ta;
     });
 
-    state.serverClients = list;
-    state.serverClientsProgramId = info.id;
-    state.serverClientsUpdatedAt = data.updatedAt || '';
+    state.serverClients = allClients;
+    state.serverClientsProgramId = selectedVal;
+    state.serverClientsUpdatedAt = latestUpdatedIso;
 
-    const activeCount = list.filter(x => x.status === 'active').length;
-    const extendCount = list.filter(x => x.status === 'extend').length;
+    const activeCount = allClients.filter(x => x.status === 'active').length;
+    const extendCount = allClients.filter(x => x.status === 'extend').length;
 
-    document.getElementById('statTotal').textContent = list.length;
+    document.getElementById('statTotal').textContent = allClients.length;
     document.getElementById('statActive').textContent = activeCount;
     document.getElementById('statExtend').textContent = extendCount;
     document.getElementById('serverStatsStrip').classList.remove('hidden');
-    document.getElementById('serverFilterRow').classList.toggle('hidden', list.length === 0);
+    document.getElementById('serverFilterRow').classList.toggle('hidden', allClients.length === 0);
 
-    const lastUpd = data.updatedAt ? ` • آخر تحديث: ${formatDateTime(data.updatedAt)}` : '';
-    showInlineAlert('serverClientsAlert', 'ok', `✅ تم جلب ${list.length} عميل من مستودع (${info.repo})${lastUpd}`);
+    if (selectedVal === '__ALL__') {
+      const failNote = failedCount > 0 ? ` (تعذر قراءة ${failedCount} مستودع${!token ? ' — أضف GitHub Token للمستودعات الخاصة' : ''})` : '';
+      showInlineAlert('serverClientsAlert', failedCount === targets.length ? 'err' : 'ok',
+        `✅ تم جلب ${allClients.length} عميل من ${targets.length - failedCount} برنامجاً بنجاح${failNote}`);
+    } else {
+      if (failedCount > 0) {
+        showInlineAlert('serverClientsAlert', 'err', `❌ تعذر جلب عملاء «${targets[0].name}»${!token ? ' — تأكد من ضبط GitHub Token إذا كان المستودع خاصاً.' : ''}`);
+      } else {
+        const lastUpd = latestUpdatedIso ? ` • آخر تحديث: ${formatDateTime(latestUpdatedIso)}` : '';
+        showInlineAlert('serverClientsAlert', 'ok', `✅ تم جلب ${allClients.length} عميل من مستودع (${targets[0].repo})${lastUpd}`);
+      }
+    }
+
     renderServerClientsList();
   } catch (err) {
-    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر جلب القائمة: ${err.message}${!token ? ' — تأكد من ضبط رمز GitHub Token في الإعدادات إذا كان المستودع خاصاً.' : ''}`);
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر جلب القائمة: ${err.message}`);
   } finally {
     btn.disabled = false;
   }
@@ -1214,7 +1308,6 @@ function buildServerClientMessage(item, info, backupCode) {
 
 function renderServerClientsList() {
   const container = document.getElementById('serverClientsList');
-  const info = state.programs.find(p => p.id === state.serverClientsProgramId) || getServerSelectedProgramInfo();
   const query = (document.getElementById('serverClientsSearch').value || '').trim().toLowerCase();
 
   const filtered = state.serverClients.filter(item => {
@@ -1222,12 +1315,14 @@ function renderServerClientsList() {
     if (!query) return true;
     return (
       item.deviceId.toLowerCase().includes(query) ||
-      (item.note || '').toLowerCase().includes(query)
+      (item.note || '').toLowerCase().includes(query) ||
+      (item.programName || '').toLowerCase().includes(query) ||
+      (item.repo || '').toLowerCase().includes(query)
     );
   });
 
   if (!state.serverClients.length) {
-    container.innerHTML = `<div class="empty-result"><div class="empty-ico">📭</div><h3>لا يوجد عملاء مفعّلون أونلاين في هذا البرنامج بعد</h3><p>أي عميل يتم تفعيله أو تمديده أونلاين لبرنامج «${escapeHtml(info ? info.name : '')}» سيظهر هنا تلقائياً.</p></div>`;
+    container.innerHTML = `<div class="empty-result"><div class="empty-ico">📭</div><h3>لا يوجد عملاء مفعّلون أونلاين بعد</h3><p>أي عميل يتم تفعيله أو تمديده أونلاين لأي برنامج سيظهر هنا تلقائياً مع اسم برنامجه.</p></div>`;
     return;
   }
 
@@ -1237,11 +1332,13 @@ function renderServerClientsList() {
   }
 
   container.innerHTML = filtered.map(item => {
+    const info = getProgramInfoById(item.programId);
     const isExt = item.status === 'extend';
     const backupCode = isExt ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
     const badgeText = isExt ? `⏳ تمديد (${item.days || 5} أيام)` : '✅ مفعّل دائم';
     const dateLabel = item.updatedAt ? formatDateTime(item.updatedAt) : (item.activatedAt ? formatDateTime(item.activatedAt) : 'سجل قديم');
     const displayName = item.note || 'عميل بدون اسم';
+    const shortProg = (item.programName || info.name).split('—')[0].trim();
 
     return `
       <div class="history-card">
@@ -1249,28 +1346,32 @@ function renderServerClientsList() {
           <div class="hc-title">👤 ${escapeHtml(displayName)}</div>
           <span class="srv-status-badge ${isExt ? 'extend' : 'active'}">${badgeText}</span>
         </div>
-        <div class="hc-time">${escapeHtml(info.name)} • ${escapeHtml(dateLabel)}</div>
+        <div class="srv-prog-row">
+          <span class="srv-prog-badge">📦 ${escapeHtml(shortProg)}</span>
+          <span class="hc-time">${escapeHtml(dateLabel)}</span>
+        </div>
         <div class="hc-codes">
           <span class="hc-pill">${escapeHtml(item.deviceId)}</span>
           <span class="hc-pill code">${escapeHtml(backupCode)}</span>
         </div>
         <div class="hc-actions">
-          <button type="button" class="btn btn-slate btn-sm" data-srv-copy="${escapeHtml(item.deviceId)}">📋 الكود</button>
-          <button type="button" class="btn btn-whatsapp btn-sm" data-srv-wa="${escapeHtml(item.deviceId)}">💬 واتساب</button>
-          <button type="button" class="btn btn-soft btn-sm" data-srv-rename="${escapeHtml(item.deviceId)}">✏️ الاسم</button>
-          ${isExt ? `<button type="button" class="btn btn-online btn-sm" data-srv-upgrade="${escapeHtml(item.deviceId)}">☁️ تفعيل دائم</button>` : ''}
-          <button type="button" class="btn btn-ghost btn-sm" data-srv-open="${escapeHtml(item.deviceId)}">🔁 فتح</button>
+          <button type="button" class="btn btn-slate btn-sm" data-srv-copy="${escapeHtml(item.key)}">📋 الكود</button>
+          <button type="button" class="btn btn-whatsapp btn-sm" data-srv-wa="${escapeHtml(item.key)}">💬 واتساب</button>
+          <button type="button" class="btn btn-soft btn-sm" data-srv-rename="${escapeHtml(item.key)}">✏️ الاسم</button>
+          ${isExt ? `<button type="button" class="btn btn-online btn-sm" data-srv-upgrade="${escapeHtml(item.key)}">☁️ تفعيل دائم</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-sm" data-srv-open="${escapeHtml(item.key)}">🔁 فتح</button>
         </div>
       </div>
     `;
   }).join('');
 
-  const findItem = devId => state.serverClients.find(x => x.deviceId === devId);
+  const findItem = key => state.serverClients.find(x => x.key === key);
 
   container.querySelectorAll('[data-srv-copy]').forEach(btn => {
     btn.addEventListener('click', () => {
       const item = findItem(btn.getAttribute('data-srv-copy'));
       if (!item) return;
+      const info = getProgramInfoById(item.programId);
       const code = item.status === 'extend' ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
       copyTextReliable(code, '✅ تم نسخ الكود الاحتياطي');
     });
@@ -1280,6 +1381,7 @@ function renderServerClientsList() {
     btn.addEventListener('click', () => {
       const item = findItem(btn.getAttribute('data-srv-wa'));
       if (!item) return;
+      const info = getProgramInfoById(item.programId);
       const code = item.status === 'extend' ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
       openWhatsAppWithMessage(buildServerClientMessage(item, info, code));
     });
@@ -1297,36 +1399,36 @@ function renderServerClientsList() {
     btn.addEventListener('click', () => {
       const item = findItem(btn.getAttribute('data-srv-open'));
       if (!item) return;
-      selectProgram(info.id, { keepDevice: true });
+      selectProgram(item.programId, { keepDevice: true });
       document.getElementById('deviceId').value = item.deviceId;
       document.getElementById('clientNote').value = item.note || '';
       document.getElementById('btnClearDevice').classList.remove('hidden');
       switchView('activate');
-      showToast('تم تحميل العميل في شاشة التفعيل');
+      showToast(`تم تحميل العميل (${item.programName.split('—')[0].trim()})`);
     });
   });
 }
 
-async function renameServerClient(deviceId) {
-  const item = state.serverClients.find(x => x.deviceId === deviceId);
+async function renameServerClient(itemKey) {
+  const item = state.serverClients.find(x => x.key === itemKey);
   if (!item) return;
   const { token } = getGithubConfig();
   if (!token) {
     showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً للتعديل');
     return;
   }
-  const newName = prompt(`أدخل اسم العميل / المدرسة للجهاز (${deviceId}):`, item.note || '');
+  const newName = prompt(`أدخل اسم العميل / المدرسة للجهاز (${item.deviceId}) في برنامج «${item.programName}»:`, item.note || '');
   if (newName === null) return;
   const cleanName = newName.trim();
 
-  const info = getServerSelectedProgramInfo();
-  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري تحديث اسم العميل (${deviceId}) على السيرفر...`);
+  const info = getProgramInfoById(item.programId);
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري تحديث اسم العميل (${item.deviceId}) في ${info.repo}...`);
   try {
     const fetched = await fetchLicensesFromGithub(info, token);
     const data = fetched.data;
     const nowIso = new Date().toISOString();
-    const existing = data.devices[deviceId] || { status: item.status || 'active' };
-    data.devices[deviceId] = {
+    const existing = data.devices[item.deviceId] || { status: item.status || 'active' };
+    data.devices[item.deviceId] = {
       ...existing,
       status: existing.status || item.status || 'active',
       note: cleanName || ('عميل ' + info.name),
@@ -1334,8 +1436,8 @@ async function renameServerClient(deviceId) {
     };
     data.updatedAt = nowIso;
 
-    await saveLicensesToGithub(info, token, data, fetched.sha, `Update note for ${deviceId} (${info.codeName || info.repo})`);
-    item.note = data.devices[deviceId].note;
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Update note for ${item.deviceId} (${info.codeName || info.repo})`);
+    item.note = data.devices[item.deviceId].note;
     item.updatedAt = nowIso;
     renderServerClientsList();
     showInlineAlert('serverClientsAlert', 'ok', `✅ تم حفظ اسم العميل «${item.note}» على السيرفر بنجاح!`);
@@ -1344,18 +1446,18 @@ async function renameServerClient(deviceId) {
   }
 }
 
-async function upgradeServerClientToPermanent(deviceId) {
-  const item = state.serverClients.find(x => x.deviceId === deviceId);
+async function upgradeServerClientToPermanent(itemKey) {
+  const item = state.serverClients.find(x => x.key === itemKey);
   if (!item) return;
   const { token } = getGithubConfig();
   if (!token) {
     showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً');
     return;
   }
-  if (!confirm(`هل تريد ترقية الجهاز (${deviceId}) إلى «تفعيل دائم أونلاين»؟`)) return;
+  if (!confirm(`هل تريد ترقية الجهاز (${item.deviceId}) في برنامج «${item.programName}» إلى «تفعيل دائم أونلاين»؟`)) return;
 
-  const info = getServerSelectedProgramInfo();
-  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري ترقية (${deviceId}) إلى تفعيل دائم...`);
+  const info = getProgramInfoById(item.programId);
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري ترقية (${item.deviceId}) إلى تفعيل دائم...`);
   try {
     const fetched = await fetchLicensesFromGithub(info, token);
     const data = fetched.data;
@@ -1363,9 +1465,9 @@ async function upgradeServerClientToPermanent(deviceId) {
     const activated = Array.from(new Set(
       (Array.isArray(data.activated) ? data.activated : []).map(x => String(x || '').trim().toUpperCase()).filter(Boolean)
     ));
-    if (!activated.includes(deviceId)) activated.push(deviceId);
+    if (!activated.includes(item.deviceId)) activated.push(item.deviceId);
     data.activated = activated;
-    data.devices[deviceId] = {
+    data.devices[item.deviceId] = {
       status: 'active',
       note: item.note || ('عميل ' + info.name),
       activatedAt: nowIso,
@@ -1373,7 +1475,7 @@ async function upgradeServerClientToPermanent(deviceId) {
     };
     data.updatedAt = nowIso;
 
-    await saveLicensesToGithub(info, token, data, fetched.sha, `Upgrade ${deviceId} to permanent (${info.codeName || info.repo})`);
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Upgrade ${item.deviceId} to permanent (${info.codeName || info.repo})`);
     showToast('✅ تمت الترقية إلى تفعيل دائم بنجاح!');
     await fetchServerClients();
   } catch (err) {

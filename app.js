@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -1444,7 +1444,7 @@ async function syncProgramsAndVersion(manual = false) {
 
   if (remoteVersion && (remoteVersion.version !== APP_VERSION || Number(remoteVersion.release) > APP_RELEASE)) {
     const banner = document.getElementById('updateBanner');
-    document.getElementById('updateBannerText').textContent = `✨ يتوفر الإصدار ${remoteVersion.release || remoteVersion.version} — اضغط للتحديث الفوري`;
+    document.getElementById('updateBannerText').textContent = `✨ يتوفر الإصدار ${remoteVersion.version || remoteVersion.release} — اضغط للتحديث الفوري`;
     banner.classList.remove('hidden');
   }
 
@@ -1883,13 +1883,7 @@ function bindEvents() {
     document.getElementById(id).addEventListener('click', () => syncProgramsAndVersion(true));
   });
 
-  document.getElementById('btnApplyUpdate').addEventListener('click', () => {
-    if (state.waitingWorker) {
-      state.waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    } else {
-      window.location.reload();
-    }
-  });
+  document.getElementById('btnApplyUpdate').addEventListener('click', applyAppUpdateNow);
 
   // منتقي البرامج
   const togglePicker = () => {
@@ -2077,8 +2071,40 @@ function bindEvents() {
   window.addEventListener('offline', updateNetworkIndicators);
 }
 
+async function applyAppUpdateNow() {
+  const btn = document.getElementById('btnApplyUpdate');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ جاري التحديث...';
+  }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+  } catch (e) {}
+
+  const baseUrl = window.location.origin + window.location.pathname;
+  window.location.replace(`${baseUrl}?updated=${Date.now()}`);
+}
+
+function cleanUpdateQueryParam() {
+  try {
+    const u = new URL(window.location.href);
+    if (u.searchParams.has('updated')) {
+      u.searchParams.delete('updated');
+      window.history.replaceState({}, '', u.pathname + u.search + u.hash);
+    }
+  } catch (e) {}
+}
+
 // ================= نقطة البداية =================
 document.addEventListener('DOMContentLoaded', () => {
+  cleanUpdateQueryParam();
   applyTheme(safeGet(STORAGE_KEYS.theme, 'dark'));
   loadInitialPrograms();
   bindEvents();

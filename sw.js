@@ -1,14 +1,14 @@
 /* ==========================================================
-   Service Worker — التفعيل الشامل (الإصدار 1 / v1.0.0)
-   استراتيجية Network-First للتحديث التلقائي الفوري + العمل أوفلاين
+   Service Worker — التفعيل الشامل (v1.1.1)
+   استراتيجية Network-First مع تجاوز كاش المتصفح للتحديث الفوري + العمل أوفلاين
    ========================================================== */
 
-const CACHE_NAME = 'shamel-activation-v1.1.0';
+const CACHE_NAME = 'shamel-activation-v1.1.1';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './styles.css?v=1.1.1',
+  './app.js?v=1.1.1',
   './manifest.json',
   './programs.json',
   './version.json',
@@ -21,7 +21,17 @@ const CORE_ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(CORE_ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(
+        CORE_ASSETS.map((asset) =>
+          fetch(asset, { cache: 'reload' })
+            .then((res) => {
+              if (res && res.ok) return cache.put(asset, res);
+            })
+            .catch(() => {})
+        )
+      )
+    ).then(() => self.skipWaiting())
   );
 });
 
@@ -50,23 +60,28 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // استراتيجية Network-First لملفات التطبيق: أحدث نسخة دائماً عند توفر الإنترنت، والكاش عند الأوفلاين
+  // استراتيجية Network-First مع تجاوز كاش HTTP للمتصفح حتى تصل التحديثات فوراً
   if (url.origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((networkRes) => {
           if (networkRes && networkRes.status === 200) {
             const copy = networkRes.clone();
             const cleanUrl = new URL(req.url);
             cleanUrl.search = '';
-            caches.open(CACHE_NAME).then((cache) => cache.put(cleanUrl.href, copy));
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(req.url, copy.clone());
+              cache.put(cleanUrl.href, copy);
+            });
           }
           return networkRes;
         })
         .catch(() => {
           const cleanUrl = new URL(req.url);
           cleanUrl.search = '';
-          return caches.match(cleanUrl.href).then((cached) => cached || caches.match('./index.html'));
+          return caches.match(req.url)
+            .then((cached) => cached || caches.match(cleanUrl.href))
+            .then((cached) => cached || caches.match('./index.html'));
         })
     );
   }

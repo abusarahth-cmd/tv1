@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.4';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -26,6 +26,7 @@ const STORAGE_KEYS = {
 
 // قائمة البرامج الافتراضية المضمنة (تعمل 100% أوفلاين وتتحدث تلقائياً من programs.json)
 const DEFAULT_PROGRAMS = [
+  { id: 'saham', name: 'نبض الأسهم — المحلل الذكي للأسهم', codeName: 'saham', salt: 'NABD_ALASHUM_STOCK_2026_PRO_V1', prefix: 'SHM-', repo: 'saham', algo: 'sha256', category: 'مالي وأسهم', featured: true },
   { id: 'amlakblus', name: 'أملاك بلس — إدارة الأملاك العقارية', codeName: 'amlakblus', salt: 'AMLAKPLUS_REALESTATE_2026_PRO_KEY', prefix: 'AML-', repo: 'amlakblus', algo: 'sha256', category: 'عقاري', featured: true },
   { id: 'motabatymtor', name: 'المتابع الرقمي', codeName: 'motabatymtor', salt: 'ALTHAWWAB_MOTABATYMTOR_2026_PRO', prefix: 'SCH-', repo: 'motabaonlin', algo: 'sha256', category: 'مدرسي' },
   { id: 'motabaty', name: 'المتابع الآلي', codeName: 'motabaty', salt: 'ALTHAWWAB_MOTABATY_2026_PRO', prefix: 'SCH-', repo: 'motabaaleonlain', algo: 'sha256', category: 'مدرسي' },
@@ -292,7 +293,7 @@ function loadInitialPrograms() {
   } else {
     state.programs = DEFAULT_PROGRAMS.map(normalizeProgram);
   }
-  state.favorites = safeJsonGet(STORAGE_KEYS.favorites, ['amlakblus', 'qamah']);
+  state.favorites = safeJsonGet(STORAGE_KEYS.favorites, ['saham', 'amlakblus', 'qamah']);
   state.recents = safeJsonGet(STORAGE_KEYS.recents, []);
   state.history = safeJsonGet(STORAGE_KEYS.history, []);
 
@@ -312,6 +313,7 @@ function getSelectedProgram() {
 
 function prefixBadgeClass(prefix) {
   const p = String(prefix || '').toUpperCase();
+  if (p.startsWith('SHM')) return 'shm';
   if (p.startsWith('AML')) return 'aml';
   if (p.startsWith('SR')) return 'sr';
   if (p.startsWith('KTB')) return 'ktb';

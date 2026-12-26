@@ -1,7 +1,18 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-24T20:20:00+03:00",
+  "updatedAt": "2026-12-26T12:00:00+03:00",
   "programs": [
+    {
+      "id": "saham",
+      "name": "نبض الأسهم — المحلل الذكي للأسهم",
+      "codeName": "saham",
+      "salt": "NABD_ALASHUM_STOCK_2026_PRO_V1",
+      "prefix": "SHM-",
+      "repo": "saham",
+      "algo": "sha256",
+      "category": "مالي وأسهم",
+      "featured": true
+    },
     {
       "id": "amlakblus",
       "name": "أملاك بلس — إدارة الأملاك العقارية",

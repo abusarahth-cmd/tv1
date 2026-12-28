@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T12:00:00+03:00",
+  "updatedAt": "2026-12-28T13:40:00+03:00",
   "programs": [
     {
       "id": "saham",
@@ -214,6 +214,17 @@
       "repo": "qamah",
       "algo": "sha256",
       "category": "مدرسي"
+    },
+    {
+      "id": "mojehpro",
+      "name": "الموجه الطلابي برو",
+      "codeName": "mojehpro",
+      "salt": "ALTHAWWAB_MOJEHPRO_2026_PRO",
+      "prefix": "SCH-",
+      "repo": "mojehpro",
+      "algo": "sha256",
+      "category": "مدرسي",
+      "featured": true
     }
   ]
 }

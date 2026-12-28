@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.2.4';
+const APP_VERSION = '1.3.0';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -19,6 +19,7 @@ const STORAGE_KEYS = {
   favorites: 'shamel_favorite_programs',
   recents: 'shamel_recent_programs',
   history: 'shamel_activation_history',
+  extendedDevices: 'shamel_extended_devices',
   programsCache: 'shamel_programs_cache',
   programsLastSync: 'shamel_programs_last_sync',
   iosDismissed: 'shamel_ios_banner_dismissed'
@@ -46,7 +47,8 @@ const DEFAULT_PROGRAMS = [
   { id: 'wakeelkas', name: 'الوكيل برو', codeName: 'wakeelkas', salt: 'ALTHAWWAB_WAKEEL11_2026_PRO', prefix: 'SCH-', repo: 'wakeelkas', algo: 'sha256', category: 'مدرسي' },
   { id: 'atharonlin', name: 'قياس الأثر — التوجيه الطلابي', codeName: 'atharonlin', salt: 'ALTHAWWAB_GUIDANCE_2026_PRO_KEY', prefix: 'SR-', repo: 'atharonlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'taqreronlin', name: 'منشئ التقارير الرسمية الذكي', codeName: 'taqreronlin', salt: 'ALTHAWWAB_ADMIN_2026_PRO_KEY', prefix: 'SR-', repo: 'taqareronlin', algo: 'sr-act', category: 'توجيه وتقارير' },
-  { id: 'qamah', name: 'الصعود للقمة', codeName: 'qamah', salt: 'ALTHAWWAB_QAMAH_2026_PRO', prefix: 'SCH-', altPrefixes: ['QMH-'], repo: 'qamah', algo: 'sha256', category: 'مدرسي' }
+  { id: 'qamah', name: 'الصعود للقمة', codeName: 'qamah', salt: 'ALTHAWWAB_QAMAH_2026_PRO', prefix: 'SCH-', altPrefixes: ['QMH-'], repo: 'qamah', algo: 'sha256', category: 'مدرسي' },
+  { id: 'mojehpro', name: 'الموجه الطلابي برو', codeName: 'mojehpro', salt: 'ALTHAWWAB_MOJEHPRO_2026_PRO', prefix: 'SCH-', repo: 'mojehpro', algo: 'sha256', category: 'مدرسي', featured: true }
 ];
 
 // ================= حالة التطبيق =================
@@ -58,11 +60,13 @@ const state = {
   favorites: [],
   recents: [],
   history: [],
+  extendedDevices: {},
   historyTab: 'server',
   serverClients: [],
   serverClientsProgramId: '__ALL__',
   serverClientsFilter: 'all',
   serverClientsUpdatedAt: '',
+  editingClientTarget: null,
   currentResult: null,
   isEditingMessage: false,
   deferredInstallPrompt: null,
@@ -296,6 +300,7 @@ function loadInitialPrograms() {
   state.favorites = safeJsonGet(STORAGE_KEYS.favorites, ['saham', 'amlakblus', 'qamah']);
   state.recents = safeJsonGet(STORAGE_KEYS.recents, []);
   state.history = safeJsonGet(STORAGE_KEYS.history, []);
+  state.extendedDevices = safeJsonGet(STORAGE_KEYS.extendedDevices, {});
 
   const savedProg = safeGet(STORAGE_KEYS.selectedProg, '');
   if (savedProg && state.programs.some(p => p.id === savedProg)) {
@@ -340,6 +345,7 @@ function selectProgram(id, opts = {}) {
     hideInlineAlert('autoDetectAlert');
     hideInlineAlert('prefixWarning');
     hideInlineAlert('onlineStatusAlert');
+    hideInlineAlert('offlineStatusAlert');
   } else {
     updatePrefixWarning();
   }
@@ -567,13 +573,111 @@ function renderProgramsDirectory() {
   });
 }
 
+// ================= منع التمديد المكرر (أونلاين + بالرمز أوفلاين) =================
+function makeExtendRegistryKey(info, deviceId) {
+  const scope = String((info && (info.repo || info.id)) || '').trim().toLowerCase();
+  const dev = String(deviceId || '').trim().toUpperCase();
+  return `${scope}::${dev}`;
+}
+
+function getLocalExtensionRecord(info, deviceId) {
+  const key = makeExtendRegistryKey(info, deviceId);
+  if (state.extendedDevices && state.extendedDevices[key]) {
+    return state.extendedDevices[key];
+  }
+  const devUpper = String(deviceId || '').trim().toUpperCase();
+  const past = (state.history || []).find(h => {
+    if (!h) return false;
+    const isExt = h.mode === 'offline-ext' || h.mode === 'online-ext';
+    if (!isExt) return false;
+    const sameDev = String(h.deviceId || '').trim().toUpperCase() === devUpper;
+    if (!sameDev) return false;
+    if (h.programId === info.id) return true;
+    const hProg = state.programs.find(p => p.id === h.programId);
+    return Boolean(hProg && info.repo && hProg.repo === info.repo);
+  });
+  if (past) {
+    return {
+      at: past.at || '',
+      mode: past.mode === 'online-ext' ? 'online' : 'offline',
+      code: past.code || ''
+    };
+  }
+  return null;
+}
+
+function recordLocalExtension(info, deviceId, mode, code, atIso) {
+  const key = makeExtendRegistryKey(info, deviceId);
+  if (!state.extendedDevices || typeof state.extendedDevices !== 'object') {
+    state.extendedDevices = {};
+  }
+  state.extendedDevices[key] = {
+    at: atIso || new Date().toISOString(),
+    mode: mode === 'online' ? 'online' : 'offline',
+    code: code || '',
+    programName: info.name || ''
+  };
+  safeSet(STORAGE_KEYS.extendedDevices, JSON.stringify(state.extendedDevices));
+}
+
+function inspectServerLicenseForExtension(data, deviceId) {
+  const devUpper = String(deviceId || '').trim().toUpperCase();
+  const activatedList = Array.isArray(data && data.activated) ? data.activated : [];
+  const inActivated = activatedList.some(x => String(x || '').trim().toUpperCase() === devUpper);
+  const devices = (data && data.devices && typeof data.devices === 'object') ? data.devices : {};
+  const entry = devices[devUpper] || devices[devUpper.toLowerCase()] || null;
+  const offlineExtMap = (data && data.offlineExtended && typeof data.offlineExtended === 'object') ? data.offlineExtended : {};
+  const offlineRec = offlineExtMap[devUpper] || offlineExtMap[devUpper.toLowerCase()] || null;
+
+  if (inActivated || (entry && entry.status === 'active')) {
+    return { alreadyActive: true, at: (entry && (entry.activatedAt || entry.updatedAt)) || '' };
+  }
+  if (entry && (entry.status === 'extend' || entry.extendedBefore === true || entry.extendId)) {
+    return {
+      alreadyExtended: true,
+      mode: entry.extendMode || 'online',
+      at: entry.extendedAt || entry.updatedAt || ''
+    };
+  }
+  if (offlineRec) {
+    return {
+      alreadyExtended: true,
+      mode: offlineRec.mode || 'offline',
+      at: offlineRec.at || ''
+    };
+  }
+  return { alreadyActive: false, alreadyExtended: false };
+}
+
+function formatAlreadyExtendedMsg(deviceId, rec) {
+  const modeLabel = rec && rec.mode === 'online' ? 'أونلاين' : 'بالرمز (أوفلاين)';
+  const datePart = rec && rec.at ? ` بتاريخ ${formatDateTime(rec.at)}` : '';
+  return `🚫 لا يمكن التمديد مرة أخرى — هذا الجهاز (${deviceId}) سبق التمديد له مسبقاً (${modeLabel}${datePart}). يُسمح بالتمديد مرة واحدة فقط، ويمكنك إصدار تفعيل دائم.`;
+}
+
+async function syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso) {
+  const { token } = getGithubConfig();
+  if (!navigator.onLine || !token) return;
+  try {
+    const fetched = await fetchLicensesFromGithub(info, token);
+    const data = fetched.data;
+    if (!data.offlineExtended || typeof data.offlineExtended !== 'object') {
+      data.offlineExtended = {};
+    }
+    data.offlineExtended[deviceId] = { at: nowIso, mode: 'offline', code };
+    data.updatedAt = nowIso;
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Record offline extension for ${deviceId} (${info.codeName || info.repo})`);
+  } catch (e) {}
+}
+
 // ================= التفعيل أوفلاين =================
-function generateOfflineCode(mode) {
+async function generateOfflineCode(mode) {
   const info = getSelectedProgram();
   const deviceId = extractDeviceIdFromText(document.getElementById('deviceId').value).trim().toUpperCase();
   document.getElementById('deviceId').value = deviceId;
   document.getElementById('btnClearDevice').classList.toggle('hidden', !deviceId);
   updatePrefixWarning();
+  hideInlineAlert('offlineStatusAlert');
 
   if (!deviceId) {
     showToast('⚠️ يرجى إدخال رمز جهاز العميل أولاً');
@@ -590,7 +694,47 @@ function generateOfflineCode(mode) {
   let styleClass = '';
 
   if (mode === 'EXT5') {
+    const localExt = getLocalExtensionRecord(info, deviceId);
+    if (localExt) {
+      const msg = formatAlreadyExtendedMsg(deviceId, localExt);
+      showInlineAlert('offlineStatusAlert', 'err', msg);
+      showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
+      return;
+    }
+
+    const extBtn = document.getElementById('btnOfflineExt');
+    if (navigator.onLine) {
+      if (extBtn) extBtn.disabled = true;
+      showInlineAlert('offlineStatusAlert', 'info', '🔍 جاري التحقق من عدم وجود تمديد سابق لهذا الجهاز...');
+      try {
+        const { token } = getGithubConfig();
+        const fetched = await fetchProgramLicensesSmart(info, token);
+        const check = inspectServerLicenseForExtension(fetched.data, deviceId);
+        if (check.alreadyActive) {
+          showInlineAlert('offlineStatusAlert', 'warn', `⚠️ هذا الجهاز (${deviceId}) مفعّل دائماً بالفعل على السيرفر ولا يحتاج إلى تمديد.`);
+          showToast('⚠️ الجهاز مفعّل دائماً بالفعل');
+          return;
+        }
+        if (check.alreadyExtended) {
+          recordLocalExtension(info, deviceId, check.mode, '', check.at);
+          const msg = formatAlreadyExtendedMsg(deviceId, check);
+          showInlineAlert('offlineStatusAlert', 'err', msg);
+          showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
+          return;
+        }
+        hideInlineAlert('offlineStatusAlert');
+      } catch (e) {
+        hideInlineAlert('offlineStatusAlert');
+      } finally {
+        if (extBtn) extBtn.disabled = false;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
     code = computeExtendCode(deviceId, info);
+    recordLocalExtension(info, deviceId, 'offline', code, nowIso);
+    syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso);
+
     title = '⏳ كود تمديد الفترة التجريبية (5 أيام):';
     badge = 'تمديد أوفلاين (5 أيام)';
     styleClass = 'ext-mode';
@@ -735,7 +879,10 @@ async function checkDeviceStatusOnline() {
       showInlineAlert('onlineStatusAlert', 'ok', `✅ الجهاز (${deviceId}) مفعّل دائماً أونلاين${noteTxt}${dateTxt}`);
     } else if (entry && entry.status === 'extend') {
       const noteTxt = entry.note ? ` — (${entry.note})` : '';
-      showInlineAlert('onlineStatusAlert', 'warn', `⏳ الجهاز (${deviceId}) في وضع التمديد (${entry.days || 5} أيام)${noteTxt} • آخر تحديث: ${formatDateTime(entry.updatedAt)}`);
+      showInlineAlert('onlineStatusAlert', 'warn', `⏳ الجهاز (${deviceId}) سبق تمديده أونلاين (${entry.days || 5} أيام)${noteTxt} • بتاريخ: ${formatDateTime(entry.extendedAt || entry.updatedAt)}`);
+    } else if (data.offlineExtended && (data.offlineExtended[deviceId] || data.offlineExtended[deviceId.toLowerCase()])) {
+      const offRec = data.offlineExtended[deviceId] || data.offlineExtended[deviceId.toLowerCase()];
+      showInlineAlert('onlineStatusAlert', 'warn', `⏳ الجهاز (${deviceId}) سبق تمديده بالرمز (أوفلاين) بتاريخ: ${formatDateTime(offRec.at)}`);
     } else {
       showInlineAlert('onlineStatusAlert', 'info', `ℹ️ الجهاز (${deviceId}) غير مسجل بعد في مستودع (${info.repo}).`);
     }
@@ -767,17 +914,43 @@ async function onlineAction(actionType) {
     return;
   }
 
+  if (actionType === 'extend') {
+    const localExt = getLocalExtensionRecord(info, deviceId);
+    if (localExt) {
+      const msg = formatAlreadyExtendedMsg(deviceId, localExt);
+      showInlineAlert('onlineStatusAlert', 'err', msg);
+      showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
+      return;
+    }
+  }
+
   const days = 5;
   const nowIso = new Date().toISOString();
   const customNote = document.getElementById('clientNote').value.trim();
   const clientPhone = document.getElementById('clientPhone').value.trim();
 
   setOnlineButtonsDisabled(true);
-  showInlineAlert('onlineStatusAlert', 'info', actionType === 'extend' ? '⏳ جاري التمديد أونلاين (5 أيام)...' : '⏳ جاري التفعيل الدائم أونلاين...');
+  showInlineAlert('onlineStatusAlert', 'info', actionType === 'extend' ? '⏳ جاري التحقق والتمديد أونلاين (5 أيام)...' : '⏳ جاري التفعيل الدائم أونلاين...');
 
   try {
     const fetched = await fetchLicensesFromGithub(info, token);
     const data = fetched.data;
+
+    if (actionType === 'extend') {
+      const check = inspectServerLicenseForExtension(data, deviceId);
+      if (check.alreadyActive) {
+        showInlineAlert('onlineStatusAlert', 'warn', `⚠️ هذا الجهاز (${deviceId}) مفعّل دائماً بالفعل ولا يحتاج إلى تمديد.`);
+        showToast('⚠️ الجهاز مفعّل دائماً بالفعل');
+        return;
+      }
+      if (check.alreadyExtended) {
+        recordLocalExtension(info, deviceId, check.mode, '', check.at);
+        const msg = formatAlreadyExtendedMsg(deviceId, check);
+        showInlineAlert('onlineStatusAlert', 'err', msg);
+        showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
+        return;
+      }
+    }
 
     const normalizedActivated = Array.from(new Set(
       (Array.isArray(data.activated) ? data.activated : [])
@@ -791,6 +964,7 @@ async function onlineAction(actionType) {
     }
 
     const note = customNote || (existingEntry && existingEntry.note) || ('عميل ' + info.name);
+    const phoneVal = clientPhone || (existingEntry && existingEntry.phone) || '';
     let commitMsg = '';
 
     if (actionType === 'active') {
@@ -799,6 +973,7 @@ async function onlineAction(actionType) {
       data.devices[deviceId] = {
         status: 'active',
         note,
+        ...(phoneVal ? { phone: phoneVal } : {}),
         activatedAt: (existingEntry && existingEntry.activatedAt) || nowIso,
         updatedAt: nowIso
       };
@@ -809,7 +984,11 @@ async function onlineAction(actionType) {
         status: 'extend',
         days,
         extendId: `ext_${Date.now()}`,
+        extendedBefore: true,
+        extendedAt: nowIso,
+        extendMode: 'online',
         note,
+        ...(phoneVal ? { phone: phoneVal } : {}),
         updatedAt: nowIso
       };
       commitMsg = `Extend ${deviceId} by ${days} days (${info.codeName || info.repo})`;
@@ -819,6 +998,9 @@ async function onlineAction(actionType) {
     data.updatedAt = nowIso;
 
     await saveLicensesToGithub(info, token, data, fetched.sha, commitMsg);
+    if (actionType === 'extend') {
+      recordLocalExtension(info, deviceId, 'online', computeExtendCode(deviceId, info), nowIso);
+    }
 
     const backupPermCode = computePermanentCode(deviceId, info);
     const backupExtCode = computeExtendCode(deviceId, info);
@@ -1007,7 +1189,8 @@ function renderHistory() {
       (item.deviceId || '').toLowerCase().includes(query) ||
       (item.programName || '').toLowerCase().includes(query) ||
       (item.code || '').toLowerCase().includes(query) ||
-      (item.clientNote || '').toLowerCase().includes(query)
+      (item.clientNote || '').toLowerCase().includes(query) ||
+      (item.clientPhone || '').toLowerCase().includes(query)
     );
   });
 
@@ -1025,12 +1208,15 @@ function renderHistory() {
       <div class="hc-codes">
         <span class="hc-pill">${escapeHtml(item.deviceId)}</span>
         <span class="hc-pill code">${escapeHtml(item.code)}</span>
+        ${item.clientPhone ? `<span class="hc-pill phone">📱 ${escapeHtml(item.clientPhone)}</span>` : ''}
       </div>
       <div class="hc-actions">
         <button type="button" class="btn btn-slate btn-sm" data-h-copy-code="${escapeHtml(item.id)}">📋 الكود</button>
         <button type="button" class="btn btn-primary btn-sm" data-h-copy-msg="${escapeHtml(item.id)}">✨ الرسالة</button>
         <button type="button" class="btn btn-whatsapp btn-sm" data-h-wa="${escapeHtml(item.id)}">💬 واتساب</button>
-        <button type="button" class="btn btn-soft btn-sm" data-h-open="${escapeHtml(item.id)}">🔁 فتح</button>
+        <button type="button" class="btn btn-soft btn-sm" data-h-edit="${escapeHtml(item.id)}">✏️ الاسم والجوال</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-h-open="${escapeHtml(item.id)}">🔁 فتح</button>
+        <button type="button" class="btn btn-danger-soft btn-sm" data-h-del="${escapeHtml(item.id)}">🗑️ حذف</button>
       </div>
     </div>
   `).join('');
@@ -1055,6 +1241,9 @@ function renderHistory() {
       if (item) openWhatsAppWithMessage(item.message, item.clientPhone || '');
     });
   });
+  container.querySelectorAll('[data-h-edit]').forEach(btn => {
+    btn.addEventListener('click', () => openEditClientModal('local', btn.getAttribute('data-h-edit')));
+  });
   container.querySelectorAll('[data-h-open]').forEach(btn => {
     btn.addEventListener('click', () => {
       const item = byId(btn.getAttribute('data-h-open'));
@@ -1066,6 +1255,18 @@ function renderHistory() {
       document.getElementById('btnClearDevice').classList.toggle('hidden', !item.deviceId);
       switchView('activate');
       showToast('تم تحميل البيانات في شاشة التفعيل');
+    });
+  });
+  container.querySelectorAll('[data-h-del]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-h-del');
+      const item = byId(id);
+      if (!item) return;
+      if (!confirm(`هل تريد حذف (${item.deviceId}) من السجل المحلي؟`)) return;
+      state.history = state.history.filter(x => x.id !== id);
+      safeSet(STORAGE_KEYS.history, JSON.stringify(state.history));
+      renderHistory();
+      showToast('🗑️ تم حذف السجل المحلي');
     });
   });
 }
@@ -1135,6 +1336,7 @@ async function fetchProgramLicensesSmart(info, token) {
     data: {
       activated: Array.isArray(parsed && parsed.activated) ? parsed.activated : [],
       devices: (parsed && parsed.devices && typeof parsed.devices === 'object') ? parsed.devices : {},
+      offlineExtended: (parsed && parsed.offlineExtended && typeof parsed.offlineExtended === 'object') ? parsed.offlineExtended : {},
       updatedAt: (parsed && parsed.updatedAt) || ''
     }
   };
@@ -1164,6 +1366,7 @@ function extractClientsFromLicenseData(data, progInfo) {
       status,
       days: e.days || 5,
       note: String(e.note || '').trim(),
+      phone: String(e.phone || '').trim(),
       activatedAt: e.activatedAt || '',
       updatedAt: e.updatedAt || e.activatedAt || ''
     });
@@ -1180,6 +1383,7 @@ function extractClientsFromLicenseData(data, progInfo) {
         status: 'active',
         days: 0,
         note: '',
+        phone: '',
         activatedAt: '',
         updatedAt: ''
       });
@@ -1330,6 +1534,7 @@ function renderServerClientsList() {
     return (
       item.deviceId.toLowerCase().includes(query) ||
       (item.note || '').toLowerCase().includes(query) ||
+      (item.phone || '').toLowerCase().includes(query) ||
       (item.programName || '').toLowerCase().includes(query) ||
       (item.repo || '').toLowerCase().includes(query)
     );
@@ -1367,13 +1572,15 @@ function renderServerClientsList() {
         <div class="hc-codes">
           <span class="hc-pill">${escapeHtml(item.deviceId)}</span>
           <span class="hc-pill code">${escapeHtml(backupCode)}</span>
+          ${item.phone ? `<span class="hc-pill phone">📱 ${escapeHtml(item.phone)}</span>` : ''}
         </div>
         <div class="hc-actions">
           <button type="button" class="btn btn-slate btn-sm" data-srv-copy="${escapeHtml(item.key)}">📋 الكود</button>
           <button type="button" class="btn btn-whatsapp btn-sm" data-srv-wa="${escapeHtml(item.key)}">💬 واتساب</button>
-          <button type="button" class="btn btn-soft btn-sm" data-srv-rename="${escapeHtml(item.key)}">✏️ الاسم</button>
+          <button type="button" class="btn btn-soft btn-sm" data-srv-rename="${escapeHtml(item.key)}">✏️ الاسم والجوال</button>
           ${isExt ? `<button type="button" class="btn btn-online btn-sm" data-srv-upgrade="${escapeHtml(item.key)}">☁️ تفعيل دائم</button>` : ''}
           <button type="button" class="btn btn-ghost btn-sm" data-srv-open="${escapeHtml(item.key)}">🔁 فتح</button>
+          <button type="button" class="btn btn-danger-soft btn-sm" data-srv-del="${escapeHtml(item.key)}">🗑️ حذف</button>
         </div>
       </div>
     `;
@@ -1397,12 +1604,12 @@ function renderServerClientsList() {
       if (!item) return;
       const info = getProgramInfoById(item.programId);
       const code = item.status === 'extend' ? computeExtendCode(item.deviceId, info) : computePermanentCode(item.deviceId, info);
-      openWhatsAppWithMessage(buildServerClientMessage(item, info, code));
+      openWhatsAppWithMessage(buildServerClientMessage(item, info, code), item.phone || '');
     });
   });
 
   container.querySelectorAll('[data-srv-rename]').forEach(btn => {
-    btn.addEventListener('click', () => renameServerClient(btn.getAttribute('data-srv-rename')));
+    btn.addEventListener('click', () => openEditClientModal('server', btn.getAttribute('data-srv-rename')));
   });
 
   container.querySelectorAll('[data-srv-upgrade]').forEach(btn => {
@@ -1416,47 +1623,165 @@ function renderServerClientsList() {
       selectProgram(item.programId, { keepDevice: true });
       document.getElementById('deviceId').value = item.deviceId;
       document.getElementById('clientNote').value = item.note || '';
+      document.getElementById('clientPhone').value = item.phone || '';
       document.getElementById('btnClearDevice').classList.remove('hidden');
       switchView('activate');
       showToast(`تم تحميل العميل (${item.programName.split('—')[0].trim()})`);
     });
   });
+
+  container.querySelectorAll('[data-srv-del]').forEach(btn => {
+    btn.addEventListener('click', () => deleteServerClient(btn.getAttribute('data-srv-del')));
+  });
 }
 
-async function renameServerClient(itemKey) {
+async function deleteServerClient(itemKey) {
   const item = state.serverClients.find(x => x.key === itemKey);
   if (!item) return;
   const { token } = getGithubConfig();
   if (!token) {
-    showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً للتعديل');
+    showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً للحذف من السيرفر');
     return;
   }
-  const newName = prompt(`أدخل اسم العميل / المدرسة للجهاز (${item.deviceId}) في برنامج «${item.programName}»:`, item.note || '');
-  if (newName === null) return;
-  const cleanName = newName.trim();
+  const displayName = item.note || 'عميل بدون اسم';
+  if (!confirm(`هل تريد حذف العميل «${displayName}» (${item.deviceId}) من سجل التفعيل في السيرفر لبرنامج «${item.programName}»؟\nسيتم إزالة تفعيله أونلاين من ملف licenses.json.`)) {
+    return;
+  }
 
   const info = getProgramInfoById(item.programId);
-  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري تحديث اسم العميل (${item.deviceId}) في ${info.repo}...`);
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري حذف (${item.deviceId}) من مستودع ${info.repo}...`);
+  try {
+    const fetched = await fetchLicensesFromGithub(info, token);
+    const data = fetched.data;
+    const devUpper = item.deviceId.toUpperCase();
+    const nowIso = new Date().toISOString();
+
+    data.activated = (Array.isArray(data.activated) ? data.activated : [])
+      .map(x => String(x || '').trim().toUpperCase())
+      .filter(id => id && id !== devUpper);
+
+    if (data.devices && typeof data.devices === 'object') {
+      for (const k of Object.keys(data.devices)) {
+        if (k.trim().toUpperCase() === devUpper) {
+          delete data.devices[k];
+        }
+      }
+    }
+    data.updatedAt = nowIso;
+
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Remove ${devUpper} (${info.codeName || info.repo})`);
+
+    state.serverClients = state.serverClients.filter(x => x.key !== itemKey);
+    const activeCount = state.serverClients.filter(x => x.status === 'active').length;
+    const extendCount = state.serverClients.filter(x => x.status === 'extend').length;
+    document.getElementById('statTotal').textContent = state.serverClients.length;
+    document.getElementById('statActive').textContent = activeCount;
+    document.getElementById('statExtend').textContent = extendCount;
+    renderServerClientsList();
+
+    showInlineAlert('serverClientsAlert', 'ok', `✅ تم حذف العميل (${devUpper}) من سجل السيرفر بنجاح.`);
+    showToast('🗑️ تم الحذف من السيرفر بنجاح');
+  } catch (err) {
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر الحذف من السيرفر: ${err.message}`);
+  }
+}
+
+function openEditClientModal(scope, idOrKey) {
+  if (scope === 'server') {
+    const { token } = getGithubConfig();
+    if (!token) {
+      showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً للتعديل على السيرفر');
+      return;
+    }
+    const item = state.serverClients.find(x => x.key === idOrKey);
+    if (!item) return;
+    state.editingClientTarget = { scope: 'server', key: idOrKey };
+    document.getElementById('editClientModalSub').textContent = `${item.programName} • ${item.deviceId}`;
+    document.getElementById('editClientNameInput').value = item.note || '';
+    document.getElementById('editClientPhoneInput').value = item.phone || '';
+  } else {
+    const item = state.history.find(x => x.id === idOrKey);
+    if (!item) return;
+    state.editingClientTarget = { scope: 'local', id: idOrKey };
+    document.getElementById('editClientModalSub').textContent = `${item.programName} • ${item.deviceId}`;
+    document.getElementById('editClientNameInput').value = item.clientNote || '';
+    document.getElementById('editClientPhoneInput').value = item.clientPhone || '';
+  }
+  document.getElementById('editClientModal').classList.remove('hidden');
+  document.getElementById('editClientNameInput').focus();
+}
+
+function closeEditClientModal() {
+  state.editingClientTarget = null;
+  document.getElementById('editClientModal').classList.add('hidden');
+}
+
+async function submitEditClientModal(e) {
+  e.preventDefault();
+  const target = state.editingClientTarget;
+  if (!target) return;
+
+  const cleanName = document.getElementById('editClientNameInput').value.trim();
+  const cleanPhone = document.getElementById('editClientPhoneInput').value.trim();
+
+  if (target.scope === 'local') {
+    const item = state.history.find(x => x.id === target.id);
+    if (!item) return closeEditClientModal();
+    item.clientNote = cleanName;
+    item.clientPhone = cleanPhone;
+    safeSet(STORAGE_KEYS.history, JSON.stringify(state.history));
+    renderHistory();
+    closeEditClientModal();
+    showToast('✅ تم تحديث بيانات العميل في السجل المحلي');
+    return;
+  }
+
+  const item = state.serverClients.find(x => x.key === target.key);
+  if (!item) return closeEditClientModal();
+  const { token } = getGithubConfig();
+  if (!token) {
+    showToast('⚠️ اضبط رمز GitHub Token في الإعدادات أولاً');
+    return;
+  }
+
+  const saveBtn = document.getElementById('btnSaveEditClient');
+  saveBtn.disabled = true;
+  saveBtn.textContent = '⏳ جاري الحفظ...';
+  const info = getProgramInfoById(item.programId);
+  showInlineAlert('serverClientsAlert', 'info', `⏳ جاري تحديث بيانات العميل (${item.deviceId}) في ${info.repo}...`);
+
   try {
     const fetched = await fetchLicensesFromGithub(info, token);
     const data = fetched.data;
     const nowIso = new Date().toISOString();
     const existing = data.devices[item.deviceId] || { status: item.status || 'active' };
-    data.devices[item.deviceId] = {
+    const updatedEntry = {
       ...existing,
       status: existing.status || item.status || 'active',
       note: cleanName || ('عميل ' + info.name),
       updatedAt: nowIso
     };
+    if (cleanPhone) {
+      updatedEntry.phone = cleanPhone;
+    } else {
+      delete updatedEntry.phone;
+    }
+    data.devices[item.deviceId] = updatedEntry;
     data.updatedAt = nowIso;
 
-    await saveLicensesToGithub(info, token, data, fetched.sha, `Update note for ${item.deviceId} (${info.codeName || info.repo})`);
-    item.note = data.devices[item.deviceId].note;
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Update client info for ${item.deviceId} (${info.codeName || info.repo})`);
+    item.note = updatedEntry.note;
+    item.phone = updatedEntry.phone || '';
     item.updatedAt = nowIso;
     renderServerClientsList();
-    showInlineAlert('serverClientsAlert', 'ok', `✅ تم حفظ اسم العميل «${item.note}» على السيرفر بنجاح!`);
+    closeEditClientModal();
+    showInlineAlert('serverClientsAlert', 'ok', `✅ تم حفظ بيانات العميل «${item.note}»${item.phone ? ` (${item.phone})` : ''} على السيرفر بنجاح!`);
+    showToast('✅ تم تحديث الاسم والجوال على السيرفر');
   } catch (err) {
-    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر حفظ الاسم: ${err.message}`);
+    showInlineAlert('serverClientsAlert', 'err', `❌ تعذر حفظ البيانات: ${err.message}`);
+  } finally {
+    saveBtn.disabled = false;
+    saveBtn.textContent = '💾 حفظ التعديل';
   }
 }
 
@@ -1484,6 +1809,7 @@ async function upgradeServerClientToPermanent(itemKey) {
     data.devices[item.deviceId] = {
       status: 'active',
       note: item.note || ('عميل ' + info.name),
+      ...(item.phone ? { phone: item.phone } : {}),
       activatedAt: nowIso,
       updatedAt: nowIso
     };
@@ -1795,6 +2121,7 @@ function switchMode(mode) {
     panelOn.classList.add('hidden');
   }
   hideInlineAlert('onlineStatusAlert');
+  hideInlineAlert('offlineStatusAlert');
 }
 
 function updateNetworkIndicators() {
@@ -2056,6 +2383,7 @@ function bindEvents() {
     hideInlineAlert('autoDetectAlert');
     hideInlineAlert('prefixWarning');
     hideInlineAlert('onlineStatusAlert');
+    hideInlineAlert('offlineStatusAlert');
     devInput.focus();
   });
 
@@ -2129,6 +2457,14 @@ function bindEvents() {
       btn.textContent = '✏️ تعديل النص';
       showToast('تم اعتماد نص الرسالة');
     }
+  });
+
+  // نافذة تعديل الاسم والجوال
+  document.getElementById('editClientForm').addEventListener('submit', submitEditClientModal);
+  document.getElementById('btnCloseEditClientModal').addEventListener('click', closeEditClientModal);
+  document.getElementById('btnCancelEditClient').addEventListener('click', closeEditClientModal);
+  document.getElementById('editClientModal').addEventListener('click', (e) => {
+    if (e.target.id === 'editClientModal') closeEditClientModal();
   });
 
   // السجل (السيرفر والمحلي)

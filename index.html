@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 
   <title>التفعيل الشامل — منظومة البرامج (الإصدار 1)</title>
-  <link rel="stylesheet" href="./styles.css?v=1.2.4">
+  <link rel="stylesheet" href="./styles.css?v=1.3.0">
 </head>
 <body>
 
@@ -303,6 +303,7 @@
                       <span class="btn-sub">تمديد الفترة التجريبية</span>
                     </button>
                   </div>
+                  <div class="inline-alert hidden" id="offlineStatusAlert"></div>
                 </div>
               </div>
             </div>
@@ -429,7 +430,7 @@
               <div class="server-filter-row hidden" id="serverFilterRow">
                 <div class="search-box">
                   <span class="search-ico">🔍</span>
-                  <input type="search" id="serverClientsSearch" placeholder="ابحث باسم العميل أو اسم البرنامج أو رمز الجهاز..." autocomplete="off" />
+                  <input type="search" id="serverClientsSearch" placeholder="ابحث باسم العميل أو رقم الجوال أو البرنامج أو رمز الجهاز..." autocomplete="off" />
                 </div>
                 <div class="filter-pills" id="serverStatusPills">
                   <button type="button" class="chip-btn active" data-srv-filter="all">الكل</button>
@@ -666,9 +667,36 @@
     </nav>
   </div>
 
+  <!-- نافذة تعديل اسم العميل ورقم الجوال في السجل -->
+  <div class="modal-backdrop hidden" id="editClientModal" role="dialog" aria-modal="true" aria-labelledby="editClientModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h3 id="editClientModalTitle">✏️ تعديل بيانات العميل</h3>
+          <p id="editClientModalSub" class="modal-sub"></p>
+        </div>
+        <button type="button" class="icon-btn sm" id="btnCloseEditClientModal" aria-label="إغلاق">✕</button>
+      </div>
+      <form id="editClientForm" class="form-grid">
+        <div>
+          <label for="editClientNameInput" class="sub-label">اسم العميل / المدرسة</label>
+          <input type="text" id="editClientNameInput" placeholder="مثال: متوسطة الملك خالد" autocomplete="off" />
+        </div>
+        <div>
+          <label for="editClientPhoneInput" class="sub-label">رقم الجوال / الواتساب (اختياري)</label>
+          <input type="tel" id="editClientPhoneInput" dir="ltr" placeholder="05XXXXXXXX أو 9665..." autocomplete="off" />
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-online" id="btnSaveEditClient">💾 حفظ التعديل</button>
+          <button type="button" class="btn btn-soft" id="btnCancelEditClient">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- إشعار عائم Toast -->
   <div class="toast-floating" id="floatingToast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=1.2.4"></script>
+  <script src="./app.js?v=1.3.0"></script>
 </body>
 </html>

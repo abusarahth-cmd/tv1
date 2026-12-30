@@ -18,7 +18,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
 
   <title>التفعيل الشامل — منظومة البرامج (الإصدار 1)</title>
-  <link rel="stylesheet" href="./styles.css?v=1.3.0">
+  <link rel="stylesheet" href="./styles.css?v=1.3.1">
 </head>
 <body>
 
@@ -293,6 +293,23 @@
 
                 <!-- أزرار الأوفلاين -->
                 <div id="offlinePanel" class="action-panel hidden">
+                  <div class="field-group hidden" id="extendRoundWrap" style="margin-bottom:10px;">
+                    <label for="extendRoundSelect" class="sub-label">رقم جولة التمديد (خاص ببرنامج الجدول المدرسي — 1 إلى 12):</label>
+                    <select id="extendRoundSelect">
+                      <option value="1">المرة 1 — كود التمديد الأول (EXT5-XXXXXXXX)</option>
+                      <option value="2">المرة 2 — (EXT5-2-XXXXXXXX)</option>
+                      <option value="3">المرة 3 — (EXT5-3-XXXXXXXX)</option>
+                      <option value="4">المرة 4 — (EXT5-4-XXXXXXXX)</option>
+                      <option value="5">المرة 5 — (EXT5-5-XXXXXXXX)</option>
+                      <option value="6">المرة 6 — (EXT5-6-XXXXXXXX)</option>
+                      <option value="7">المرة 7 — (EXT5-7-XXXXXXXX)</option>
+                      <option value="8">المرة 8 — (EXT5-8-XXXXXXXX)</option>
+                      <option value="9">المرة 9 — (EXT5-9-XXXXXXXX)</option>
+                      <option value="10">المرة 10 — (EXT5-10-XXXXXXXX)</option>
+                      <option value="11">المرة 11 — (EXT5-11-XXXXXXXX)</option>
+                      <option value="12">المرة 12 — (EXT5-12-XXXXXXXX)</option>
+                    </select>
+                  </div>
                   <div class="action-grid">
                     <button type="button" class="btn btn-emerald btn-lg" id="btnOfflinePerm">
                       <span class="btn-title">🔐 كود تفعيل دائم</span>
@@ -697,6 +714,6 @@
   <!-- إشعار عائم Toast -->
   <div class="toast-floating" id="floatingToast" role="status" aria-live="polite"></div>
 
-  <script src="./app.js?v=1.3.0"></script>
+  <script src="./app.js?v=1.3.1"></script>
 </body>
 </html>

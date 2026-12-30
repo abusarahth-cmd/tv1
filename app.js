@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -48,7 +48,8 @@ const DEFAULT_PROGRAMS = [
   { id: 'atharonlin', name: 'قياس الأثر — التوجيه الطلابي', codeName: 'atharonlin', salt: 'ALTHAWWAB_GUIDANCE_2026_PRO_KEY', prefix: 'SR-', repo: 'atharonlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'taqreronlin', name: 'منشئ التقارير الرسمية الذكي', codeName: 'taqreronlin', salt: 'ALTHAWWAB_ADMIN_2026_PRO_KEY', prefix: 'SR-', repo: 'taqareronlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'qamah', name: 'الصعود للقمة', codeName: 'qamah', salt: 'ALTHAWWAB_QAMAH_2026_PRO', prefix: 'SCH-', altPrefixes: ['QMH-'], repo: 'qamah', algo: 'sha256', category: 'مدرسي' },
-  { id: 'mojehpro', name: 'الموجه الطلابي برو', codeName: 'mojehpro', salt: 'ALTHAWWAB_MOJEHPRO_2026_PRO', prefix: 'SCH-', repo: 'mojehpro', algo: 'sha256', category: 'مدرسي', featured: true }
+  { id: 'mojehpro', name: 'الموجه الطلابي برو', codeName: 'mojehpro', salt: 'ALTHAWWAB_MOJEHPRO_2026_PRO', prefix: 'SCH-', repo: 'mojehpro', algo: 'sha256', category: 'مدرسي', featured: true },
+  { id: 'jdawl', name: 'برنامج الجدول المدرسي', codeName: 'jdawl', salt: 'ALTHAWWAB_JDAWL_2026_PRO', prefix: 'SCH-', altPrefixes: ['JDW-'], repo: 'jdawl', algo: 'sha256', maxExtendRounds: 12, category: 'مدرسي', featured: true }
 ];
 
 // ================= حالة التطبيق =================
@@ -236,8 +237,14 @@ function computePermanentCode(deviceId, info) {
   return sha256(utf8Encode(deviceId + info.salt)).substring(0, 10).toUpperCase();
 }
 
-function computeExtendCode(deviceId, info) {
-  const hash = sha256(utf8Encode(deviceId + info.salt + '_EXT5'));
+function computeExtendCode(deviceId, info, round = 1) {
+  const cleanId = String(deviceId || '').trim().toUpperCase();
+  const r = Number(round) || 1;
+  if (r >= 2 && info && Number(info.maxExtendRounds) >= r) {
+    const hash = sha256(utf8Encode(cleanId + info.salt + '_EXT5_' + r));
+    return `EXT5-${r}-${hash.substring(0, 8).toUpperCase()}`;
+  }
+  const hash = sha256(utf8Encode(cleanId + info.salt + '_EXT5'));
   return 'EXT5-' + hash.substring(0, 8).toUpperCase();
 }
 
@@ -285,6 +292,7 @@ function normalizeProgram(p, idx) {
     altPrefixes,
     repo: String(p.repo || codeName).trim(),
     algo: p.algo === 'sr-act' ? 'sr-act' : 'sha256',
+    maxExtendRounds: Number(p.maxExtendRounds) > 1 ? Number(p.maxExtendRounds) : 1,
     category: String(p.category || 'مدرسي').trim(),
     featured: Boolean(p.featured)
   };
@@ -427,6 +435,14 @@ function renderSelectedProgram() {
   const devInput = document.getElementById('deviceId');
   devInput.placeholder = prog.prefix === 'SR-' ? 'SR-XXXXXXXX' : `${prog.prefix}XXXX-XXXX`;
   document.getElementById('devicePrefixHint').textContent = `يبدأ بـ ${prog.prefix}`;
+
+  const roundWrap = document.getElementById('extendRoundWrap');
+  const roundSelect = document.getElementById('extendRoundSelect');
+  if (roundWrap && roundSelect) {
+    const supportsRounds = Number(prog.maxExtendRounds) > 1;
+    roundWrap.classList.toggle('hidden', !supportsRounds);
+    if (!supportsRounds) roundSelect.value = '1';
+  }
 }
 
 function renderQuickChips() {
@@ -574,17 +590,20 @@ function renderProgramsDirectory() {
 }
 
 // ================= منع التمديد المكرر (أونلاين + بالرمز أوفلاين) =================
-function makeExtendRegistryKey(info, deviceId) {
+function makeExtendRegistryKey(info, deviceId, round = 1) {
   const scope = String((info && (info.repo || info.id)) || '').trim().toLowerCase();
   const dev = String(deviceId || '').trim().toUpperCase();
-  return `${scope}::${dev}`;
+  const r = Number(round) || 1;
+  return r >= 2 ? `${scope}::${dev}::r${r}` : `${scope}::${dev}`;
 }
 
-function getLocalExtensionRecord(info, deviceId) {
-  const key = makeExtendRegistryKey(info, deviceId);
+function getLocalExtensionRecord(info, deviceId, round = 1) {
+  const r = Number(round) || 1;
+  const key = makeExtendRegistryKey(info, deviceId, r);
   if (state.extendedDevices && state.extendedDevices[key]) {
     return state.extendedDevices[key];
   }
+  if (r >= 2) return null;
   const devUpper = String(deviceId || '').trim().toUpperCase();
   const past = (state.history || []).find(h => {
     if (!h) return false;
@@ -606,33 +625,36 @@ function getLocalExtensionRecord(info, deviceId) {
   return null;
 }
 
-function recordLocalExtension(info, deviceId, mode, code, atIso) {
-  const key = makeExtendRegistryKey(info, deviceId);
+function recordLocalExtension(info, deviceId, mode, code, atIso, round = 1) {
+  const key = makeExtendRegistryKey(info, deviceId, round);
   if (!state.extendedDevices || typeof state.extendedDevices !== 'object') {
     state.extendedDevices = {};
   }
   state.extendedDevices[key] = {
     at: atIso || new Date().toISOString(),
     mode: mode === 'online' ? 'online' : 'offline',
+    round: Number(round) || 1,
     code: code || '',
     programName: info.name || ''
   };
   safeSet(STORAGE_KEYS.extendedDevices, JSON.stringify(state.extendedDevices));
 }
 
-function inspectServerLicenseForExtension(data, deviceId) {
+function inspectServerLicenseForExtension(data, deviceId, round = 1) {
+  const r = Number(round) || 1;
   const devUpper = String(deviceId || '').trim().toUpperCase();
   const activatedList = Array.isArray(data && data.activated) ? data.activated : [];
   const inActivated = activatedList.some(x => String(x || '').trim().toUpperCase() === devUpper);
   const devices = (data && data.devices && typeof data.devices === 'object') ? data.devices : {};
   const entry = devices[devUpper] || devices[devUpper.toLowerCase()] || null;
   const offlineExtMap = (data && data.offlineExtended && typeof data.offlineExtended === 'object') ? data.offlineExtended : {};
-  const offlineRec = offlineExtMap[devUpper] || offlineExtMap[devUpper.toLowerCase()] || null;
+  const offlineKey = r >= 2 ? `${devUpper}_R${r}` : devUpper;
+  const offlineRec = offlineExtMap[offlineKey] || offlineExtMap[offlineKey.toLowerCase()] || null;
 
   if (inActivated || (entry && entry.status === 'active')) {
     return { alreadyActive: true, at: (entry && (entry.activatedAt || entry.updatedAt)) || '' };
   }
-  if (entry && (entry.status === 'extend' || entry.extendedBefore === true || entry.extendId)) {
+  if (r === 1 && entry && (entry.status === 'extend' || entry.extendedBefore === true || entry.extendId)) {
     return {
       alreadyExtended: true,
       mode: entry.extendMode || 'online',
@@ -649,13 +671,18 @@ function inspectServerLicenseForExtension(data, deviceId) {
   return { alreadyActive: false, alreadyExtended: false };
 }
 
-function formatAlreadyExtendedMsg(deviceId, rec) {
+function formatAlreadyExtendedMsg(deviceId, rec, info, round = 1) {
+  const r = Number(round) || 1;
   const modeLabel = rec && rec.mode === 'online' ? 'أونلاين' : 'بالرمز (أوفلاين)';
   const datePart = rec && rec.at ? ` بتاريخ ${formatDateTime(rec.at)}` : '';
-  return `🚫 لا يمكن التمديد مرة أخرى — هذا الجهاز (${deviceId}) سبق التمديد له مسبقاً (${modeLabel}${datePart}). يُسمح بالتمديد مرة واحدة فقط، ويمكنك إصدار تفعيل دائم.`;
+  const roundPart = r >= 2 ? ` (الجولة ${r})` : '';
+  const multiHint = (info && Number(info.maxExtendRounds) > 1 && r < Number(info.maxExtendRounds))
+    ? ` — لبرنامج «${info.name}» يمكنك اختيار الجولة التالية (${r + 1} إلى ${info.maxExtendRounds}) من القائمة أعلاه أو إصدار تفعيل دائم.`
+    : ' يُسمح بالتمديد مرة واحدة فقط، ويمكنك إصدار تفعيل دائم.';
+  return `🚫 لا يمكن التمديد مرة أخرى — هذا الجهاز (${deviceId}) سبق التمديد له مسبقاً${roundPart} (${modeLabel}${datePart}).${multiHint}`;
 }
 
-async function syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso) {
+async function syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso, round = 1) {
   const { token } = getGithubConfig();
   if (!navigator.onLine || !token) return;
   try {
@@ -664,9 +691,11 @@ async function syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso) 
     if (!data.offlineExtended || typeof data.offlineExtended !== 'object') {
       data.offlineExtended = {};
     }
-    data.offlineExtended[deviceId] = { at: nowIso, mode: 'offline', code };
+    const r = Number(round) || 1;
+    const key = r >= 2 ? `${deviceId}_R${r}` : deviceId;
+    data.offlineExtended[key] = { at: nowIso, mode: 'offline', round: r, code };
     data.updatedAt = nowIso;
-    await saveLicensesToGithub(info, token, data, fetched.sha, `Record offline extension for ${deviceId} (${info.codeName || info.repo})`);
+    await saveLicensesToGithub(info, token, data, fetched.sha, `Record offline extension${r >= 2 ? ` (round ${r})` : ''} for ${deviceId} (${info.codeName || info.repo})`);
   } catch (e) {}
 }
 
@@ -694,9 +723,12 @@ async function generateOfflineCode(mode) {
   let styleClass = '';
 
   if (mode === 'EXT5') {
-    const localExt = getLocalExtensionRecord(info, deviceId);
+    const roundEl = document.getElementById('extendRoundSelect');
+    const round = (Number(info.maxExtendRounds) > 1 && roundEl) ? (Number(roundEl.value) || 1) : 1;
+
+    const localExt = getLocalExtensionRecord(info, deviceId, round);
     if (localExt) {
-      const msg = formatAlreadyExtendedMsg(deviceId, localExt);
+      const msg = formatAlreadyExtendedMsg(deviceId, localExt, info, round);
       showInlineAlert('offlineStatusAlert', 'err', msg);
       showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
       return;
@@ -709,15 +741,15 @@ async function generateOfflineCode(mode) {
       try {
         const { token } = getGithubConfig();
         const fetched = await fetchProgramLicensesSmart(info, token);
-        const check = inspectServerLicenseForExtension(fetched.data, deviceId);
+        const check = inspectServerLicenseForExtension(fetched.data, deviceId, round);
         if (check.alreadyActive) {
           showInlineAlert('offlineStatusAlert', 'warn', `⚠️ هذا الجهاز (${deviceId}) مفعّل دائماً بالفعل على السيرفر ولا يحتاج إلى تمديد.`);
           showToast('⚠️ الجهاز مفعّل دائماً بالفعل');
           return;
         }
         if (check.alreadyExtended) {
-          recordLocalExtension(info, deviceId, check.mode, '', check.at);
-          const msg = formatAlreadyExtendedMsg(deviceId, check);
+          recordLocalExtension(info, deviceId, check.mode, '', check.at, round);
+          const msg = formatAlreadyExtendedMsg(deviceId, check, info, round);
           showInlineAlert('offlineStatusAlert', 'err', msg);
           showToast('🚫 سبق التمديد لهذا الجهاز مسبقاً');
           return;
@@ -731,14 +763,15 @@ async function generateOfflineCode(mode) {
     }
 
     const nowIso = new Date().toISOString();
-    code = computeExtendCode(deviceId, info);
-    recordLocalExtension(info, deviceId, 'offline', code, nowIso);
-    syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso);
+    code = computeExtendCode(deviceId, info, round);
+    recordLocalExtension(info, deviceId, 'offline', code, nowIso, round);
+    syncOfflineExtensionMarkerToGithub(info, deviceId, code, nowIso, round);
 
-    title = '⏳ كود تمديد الفترة التجريبية (5 أيام):';
-    badge = 'تمديد أوفلاين (5 أيام)';
+    const roundLabel = round >= 2 ? ` — الجولة ${round}` : '';
+    title = `⏳ كود تمديد الفترة التجريبية (5 أيام${roundLabel}):`;
+    badge = `تمديد أوفلاين (5 أيام${roundLabel})`;
     styleClass = 'ext-mode';
-    message = `⏳ *تم إصدار كود تمديد الفترة التجريبية (5 أيام)* ⏳
+    message = `⏳ *تم إصدار كود تمديد الفترة التجريبية (5 أيام${roundLabel})* ⏳
 
 📌 *البرنامج:* ${info.name}${info.codeName ? ` (${info.codeName})` : ''}
 💻 *رمز الجهاز:* ${deviceId}
@@ -1482,9 +1515,10 @@ async function fetchServerClients() {
     document.getElementById('serverFilterRow').classList.toggle('hidden', allClients.length === 0);
 
     if (selectedVal === '__ALL__') {
+      const okRepos = targets.length - failedCount;
       const failNote = failedCount > 0 ? ` (تعذر قراءة ${failedCount} مستودع${!token ? ' — أضف GitHub Token للمستودعات الخاصة' : ''})` : '';
       showInlineAlert('serverClientsAlert', failedCount === targets.length ? 'err' : 'ok',
-        `✅ تم جلب ${allClients.length} عميل من ${targets.length - failedCount} برنامجاً بنجاح${failNote}`);
+        `✅ تم جلب ${allClients.length} عميل من جميع البرامج (${state.programs.length} برنامجاً عبر ${okRepos} مستودعاً)${failNote}`);
     } else {
       if (failedCount > 0) {
         showInlineAlert('serverClientsAlert', 'err', `❌ تعذر جلب عملاء «${targets[0].name}»${!token ? ' — تأكد من ضبط GitHub Token إذا كان المستودع خاصاً.' : ''}`);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T13:40:00+03:00",
+  "updatedAt": "2026-12-30T18:05:00+03:00",
   "programs": [
     {
       "id": "saham",
@@ -223,6 +223,19 @@
       "prefix": "SCH-",
       "repo": "mojehpro",
       "algo": "sha256",
+      "category": "مدرسي",
+      "featured": true
+    },
+    {
+      "id": "jdawl",
+      "name": "برنامج الجدول المدرسي",
+      "codeName": "jdawl",
+      "salt": "ALTHAWWAB_JDAWL_2026_PRO",
+      "prefix": "SCH-",
+      "altPrefixes": ["JDW-"],
+      "repo": "jdawl",
+      "algo": "sha256",
+      "maxExtendRounds": 12,
       "category": "مدرسي",
       "featured": true
     }

@@ -3,12 +3,12 @@
    استراتيجية Network-First آمنة ومتوافقة مع Safari و Chrome
    ========================================================== */
 
-const CACHE_NAME = 'shamel-activation-v1.3.1';
+const CACHE_NAME = 'shamel-activation-v1.3.2';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './styles.css?v=1.3.1',
-  './app.js?v=1.3.1',
+  './styles.css?v=1.3.2',
+  './app.js?v=1.3.2',
   './manifest.json',
   './programs.json',
   './version.json',

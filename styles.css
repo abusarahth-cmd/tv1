@@ -568,6 +568,7 @@ input:focus, select:focus, textarea:focus {
 .prefix-badge.aml { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.4); }
 .prefix-badge.sr { background: rgba(168, 85, 247, 0.16); color: #c084fc; border-color: rgba(168, 85, 247, 0.4); }
 .prefix-badge.ktb { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.4); }
+.prefix-badge.jdp { background: rgba(14, 165, 233, 0.18); color: #38bdf8; border-color: rgba(14, 165, 233, 0.45); }
 
 .sp-info {
   flex: 1;

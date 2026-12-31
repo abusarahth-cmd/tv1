@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T18:05:00+03:00",
+  "updatedAt": "2026-12-31T16:20:00+03:00",
   "programs": [
     {
       "id": "saham",
@@ -234,6 +234,18 @@
       "prefix": "SCH-",
       "altPrefixes": ["JDW-"],
       "repo": "jdawl",
+      "algo": "sha256",
+      "maxExtendRounds": 12,
+      "category": "مدرسي",
+      "featured": true
+    },
+    {
+      "id": "jadawlpro",
+      "name": "الجدول المدرسي برو",
+      "codeName": "jadawlpro",
+      "salt": "ALTHAWWAB_JADAWLPRO_2026_V1",
+      "prefix": "JDP-",
+      "repo": "jadawlpro",
       "algo": "sha256",
       "maxExtendRounds": 12,
       "category": "مدرسي",

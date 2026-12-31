@@ -3,7 +3,7 @@
    تطبيق PWA متجاوب (آيفون / جلاكسي / كمبيوتر) مع التحديث التلقائي
    ========================================================== */
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.3.2';
 const APP_RELEASE = 1;
 const DEVELOPER_PIN = '1401';
 
@@ -49,7 +49,8 @@ const DEFAULT_PROGRAMS = [
   { id: 'taqreronlin', name: 'منشئ التقارير الرسمية الذكي', codeName: 'taqreronlin', salt: 'ALTHAWWAB_ADMIN_2026_PRO_KEY', prefix: 'SR-', repo: 'taqareronlin', algo: 'sr-act', category: 'توجيه وتقارير' },
   { id: 'qamah', name: 'الصعود للقمة', codeName: 'qamah', salt: 'ALTHAWWAB_QAMAH_2026_PRO', prefix: 'SCH-', altPrefixes: ['QMH-'], repo: 'qamah', algo: 'sha256', category: 'مدرسي' },
   { id: 'mojehpro', name: 'الموجه الطلابي برو', codeName: 'mojehpro', salt: 'ALTHAWWAB_MOJEHPRO_2026_PRO', prefix: 'SCH-', repo: 'mojehpro', algo: 'sha256', category: 'مدرسي', featured: true },
-  { id: 'jdawl', name: 'برنامج الجدول المدرسي', codeName: 'jdawl', salt: 'ALTHAWWAB_JDAWL_2026_PRO', prefix: 'SCH-', altPrefixes: ['JDW-'], repo: 'jdawl', algo: 'sha256', maxExtendRounds: 12, category: 'مدرسي', featured: true }
+  { id: 'jdawl', name: 'برنامج الجدول المدرسي', codeName: 'jdawl', salt: 'ALTHAWWAB_JDAWL_2026_PRO', prefix: 'SCH-', altPrefixes: ['JDW-'], repo: 'jdawl', algo: 'sha256', maxExtendRounds: 12, category: 'مدرسي', featured: true },
+  { id: 'jadawlpro', name: 'الجدول المدرسي برو', codeName: 'jadawlpro', salt: 'ALTHAWWAB_JADAWLPRO_2026_V1', prefix: 'JDP-', repo: 'jadawlpro', algo: 'sha256', maxExtendRounds: 12, category: 'مدرسي', featured: true }
 ];
 
 // ================= حالة التطبيق =================
@@ -327,6 +328,7 @@ function getSelectedProgram() {
 function prefixBadgeClass(prefix) {
   const p = String(prefix || '').toUpperCase();
   if (p.startsWith('SHM')) return 'shm';
+  if (p.startsWith('JDP')) return 'jdp';
   if (p.startsWith('AML')) return 'aml';
   if (p.startsWith('SR')) return 'sr';
   if (p.startsWith('KTB')) return 'ktb';
